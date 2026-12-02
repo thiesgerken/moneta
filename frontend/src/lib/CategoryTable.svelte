@@ -149,9 +149,9 @@
 			Soll die Kategorie <b>{categoryToDelete?.name}</b> wirklich gelöscht werden?
 		</h3>
 		<div class="space-x-2">
-			<Button type="submit" value="delete" color="red" onclick={handleDeleteCategory}
-				>Löschen</Button
-			>
+			<Button type="submit" value="delete" color="red" onclick={handleDeleteCategory}>
+				Löschen
+			</Button>
 			<Button
 				type="submit"
 				value="cancel"
@@ -400,9 +400,9 @@
 			>
 				<span class="text-sm font-normal text-gray-500 dark:text-gray-400">
 					Einträge
-					<span class="font-semibold text-gray-900 dark:text-white"
-						>{filteredCategories.length}</span
-					>
+					<span class="font-semibold text-gray-900 dark:text-white">
+						{filteredCategories.length}
+					</span>
 					von
 					<span class="font-semibold text-gray-900 dark:text-white">{totalCount}</span>
 				</span>

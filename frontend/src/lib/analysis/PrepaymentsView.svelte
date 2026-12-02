@@ -136,9 +136,9 @@
 		</Card>
 		<Card class={ANALYSIS_CARD}>
 			<span class="text-sm text-gray-500 dark:text-gray-400">Noch offen</span>
-			<span class="text-2xl font-semibold text-orange-600 dark:text-orange-400"
-				>{outstanding(totalRemaining)}</span
-			>
+			<span class="text-2xl font-semibold text-orange-600 dark:text-orange-400">
+				{outstanding(totalRemaining)}
+			</span>
 		</Card>
 	</div>
 
@@ -191,8 +191,10 @@
 							<TableBodyCell
 								class="px-2 py-3 text-right whitespace-nowrap sm:px-4 {restingAmountColor(
 									p.expense.effectiveAmount
-								)}">{signedEuro(p.expense.effectiveAmount)}</TableBodyCell
+								)}"
 							>
+								{signedEuro(p.expense.effectiveAmount)}
+							</TableBodyCell>
 							<TableBodyCell class="px-2 py-3 sm:px-4">
 								<div class="flex items-center gap-2">
 									<!-- the percentage says it on a phone; the bar is the same number again -->
@@ -253,8 +255,10 @@
 							<TableBodyCell
 								class="px-2 py-3 text-right whitespace-nowrap sm:px-4 {restingAmountColor(
 									e.effectiveAmount
-								)}">{signedEuro(e.effectiveAmount)}</TableBodyCell
+								)}"
 							>
+								{signedEuro(e.effectiveAmount)}
+							</TableBodyCell>
 							<TableBodyCell class="hidden px-2 py-3 sm:px-4 md:table-cell">
 								<span class={attentionChip}>Unvollständig</span>
 							</TableBodyCell>

@@ -294,8 +294,9 @@
 			Soll der Kontostand <b>{balanceToDelete?.comments}</b> wirklich gelöscht werden?
 		</h3>
 		<div class="space-x-2">
-			<Button type="submit" value="delete" color="red" onclick={handleDeleteBalance}>Löschen</Button
-			>
+			<Button type="submit" value="delete" color="red" onclick={handleDeleteBalance}>
+				Löschen
+			</Button>
 			<Button
 				type="submit"
 				value="cancel"
@@ -516,11 +517,12 @@
 					</TableBodyCell>
 					<TableBodyCell
 						class={'px-2 py-3 text-right whitespace-nowrap md:px-4 ' + balanceColor(balance.amount)}
-						>{euro(balance.amount)}</TableBodyCell
 					>
-					<TableBodyCell class="hidden truncate px-4 py-3 md:table-cell md:w-full md:max-w-0"
-						>{balance.comments}</TableBodyCell
-					>
+						{euro(balance.amount)}
+					</TableBodyCell>
+					<TableBodyCell class="hidden truncate px-4 py-3 md:table-cell md:w-full md:max-w-0">
+						{balance.comments}
+					</TableBodyCell>
 				</TableBodyRow>
 				{#if expandedRows.includes(balance.id)}
 					<tr data-detail>
@@ -588,12 +590,12 @@
 			>
 				<span class="text-sm font-normal text-gray-500 dark:text-gray-400">
 					Einträge
-					<span class="font-semibold text-gray-900 dark:text-white"
-						>{(currentPage - 1) * itemsPerPage + 1}-{Math.min(
+					<span class="font-semibold text-gray-900 dark:text-white">
+						{(currentPage - 1) * itemsPerPage + 1}-{Math.min(
 							currentPage * itemsPerPage,
 							totalCount
-						)}</span
-					>
+						)}
+					</span>
 					von
 					<span class="font-semibold text-gray-900 dark:text-white">{totalCount}</span>
 				</span>
@@ -606,15 +608,21 @@
 						<Button disabled>...</Button>
 					{/if}
 					{#each [currentPage - 2, currentPage - 1, currentPage, currentPage + 1, currentPage + 2].filter((page) => page > 0 && page <= totalPages) as pageNumber (pageNumber)}
-						<Button disabled={currentPage === pageNumber} onclick={() => (currentPage = pageNumber)}
-							>{pageNumber}</Button
+						<Button
+							disabled={currentPage === pageNumber}
+							onclick={() => (currentPage = pageNumber)}
 						>
+							{pageNumber}
+						</Button>
 					{/each}
 					{#if currentPage < totalPages - 2}
 						<Button disabled>...</Button>
-						<Button disabled={currentPage === totalPages} onclick={() => (currentPage = totalPages)}
-							>{totalPages}</Button
+						<Button
+							disabled={currentPage === totalPages}
+							onclick={() => (currentPage = totalPages)}
 						>
+							{totalPages}
+						</Button>
 					{/if}
 					<Button onclick={() => currentPage++} disabled={currentPage >= totalPages}>
 						<ChevronRightOutline size="xs" class="m-1.5" />

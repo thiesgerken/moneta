@@ -151,20 +151,21 @@
 	<div class="grid gap-4 md:grid-cols-3">
 		<Card class={ANALYSIS_CARD}>
 			<span class="text-sm text-gray-500 dark:text-gray-400">Eingang</span>
-			<span class="text-2xl font-semibold text-green-700 dark:text-green-400"
-				>{euro(turnover.in)}</span
-			>
+			<span class="text-2xl font-semibold text-green-700 dark:text-green-400">
+				{euro(turnover.in)}
+			</span>
 		</Card>
 		<Card class={ANALYSIS_CARD}>
 			<span class="text-sm text-gray-500 dark:text-gray-400">Ausgang</span>
-			<span class="text-2xl font-semibold text-red-600 dark:text-red-400">{euro(turnover.out)}</span
-			>
+			<span class="text-2xl font-semibold text-red-600 dark:text-red-400">
+				{euro(turnover.out)}
+			</span>
 		</Card>
 		<Card class={ANALYSIS_CARD}>
 			<span class="text-sm text-gray-500 dark:text-gray-400">Saldo am {statementState.to}</span>
-			<span class="text-2xl font-semibold {balanceColor(rows[0]?.balance ?? 0)}"
-				>{euro(rows[0]?.balance ?? 0)}</span
-			>
+			<span class="text-2xl font-semibold {balanceColor(rows[0]?.balance ?? 0)}">
+				{euro(rows[0]?.balance ?? 0)}
+			</span>
 		</Card>
 	</div>
 
@@ -190,9 +191,9 @@
 				<TableHead>
 					<TableHeadCell class="px-2 py-3 sm:px-4">Datum</TableHeadCell>
 					<TableHeadCell class="px-2 py-3 text-right sm:px-4">Betrag</TableHeadCell>
-					<TableHeadCell class="hidden px-2 py-3 text-right sm:table-cell sm:px-4"
-						>Saldo</TableHeadCell
-					>
+					<TableHeadCell class="hidden px-2 py-3 text-right sm:table-cell sm:px-4">
+						Saldo
+					</TableHeadCell>
 					<TableHeadCell class="px-2 py-3 sm:px-4">Titel</TableHeadCell>
 					<TableHeadCell class="hidden px-2 py-3 sm:px-4 xl:table-cell">Geschäft</TableHeadCell>
 				</TableHead>
@@ -222,9 +223,9 @@
 								{:else}
 									<span class="text-gray-600 italic dark:text-gray-300">{label(r.kind)}</span>
 									{#if r.drift}
-										<span class="ml-2 text-red-600 dark:text-red-400"
-											>weicht um {euro(r.drift)} ab</span
-										>
+										<span class="ml-2 text-red-600 dark:text-red-400">
+											weicht um {euro(r.drift)} ab
+										</span>
 									{/if}
 								{/if}
 							</TableBodyCell>

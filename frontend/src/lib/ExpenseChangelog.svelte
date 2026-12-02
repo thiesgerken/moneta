@@ -486,8 +486,10 @@
 									{action(run)} von
 									<span
 										class="underline decoration-gray-300 decoration-dotted dark:decoration-gray-600"
-										title={when(run)}>{actor(entry)}</span
+										title={when(run)}
 									>
+										{actor(entry)}
+									</span>
 								</span>
 								{#if entry.newState}
 									<span aria-hidden="true">·</span>

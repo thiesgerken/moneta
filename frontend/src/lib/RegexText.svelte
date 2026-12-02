@@ -25,7 +25,7 @@
 		{pattern}
 	</span>
 {:else}
-	<span class="font-mono text-xs wrap-anywhere {className}"
-		>{#each tokens as t, i (i)}<span class={COLORS[t.kind]}>{t.text}</span>{/each}</span
-	>
+	<span class="font-mono text-xs wrap-anywhere {className}">
+		{#each tokens as t, i (i)}<span class={COLORS[t.kind]}>{t.text}</span>{/each}
+	</span>
 {/if}

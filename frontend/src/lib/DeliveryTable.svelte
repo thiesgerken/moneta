@@ -117,8 +117,9 @@
 						<span class="mt-1 block text-xs text-gray-500 lg:hidden dark:text-gray-400">
 							{accountNames.get(delivery.accountId) ?? '?'} ·
 							<span class="wrap-anywhere">{delivery.statement}</span>
-							<span class="md:hidden">· {delivery.matched ? 'Ausgabe erzeugt' : 'Keine Regel'}</span
-							>
+							<span class="md:hidden">
+								· {delivery.matched ? 'Ausgabe erzeugt' : 'Keine Regel'}
+							</span>
 						</span>
 					</TableBodyCell>
 					<TableBodyCell class="hidden px-4 py-3 lg:table-cell">

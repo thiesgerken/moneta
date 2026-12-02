@@ -676,8 +676,9 @@
 										<a
 											class="text-primary-600 dark:text-primary-400 hover:underline"
 											href="{resolve('/expenses')}?expense={row.template.id}"
-											>{row.template.title}</a
 										>
+											{row.template.title}
+										</a>
 										<span class="text-gray-500 dark:text-gray-400">
 											· {shortDate(row.template.accrualStart)}
 										</span>

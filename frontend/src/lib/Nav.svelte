@@ -115,8 +115,10 @@
 						href="https://gitea.gerken.haus/thies/moneta/commit/{__GIT_SHA__}"
 						target="_blank"
 						rel="noreferrer"
-						class="hover:underline">#{commit}</a
+						class="hover:underline"
 					>
+						#{commit}
+					</a>
 				{/if}
 			</div>
 		</div>

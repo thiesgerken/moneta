@@ -564,8 +564,9 @@
 					<TableHeadCell class="px-2 py-3 text-right sm:px-4">Stand</TableHeadCell>
 					<!-- A phone keeps account and balance, the reading; what the number was worked
 					     out from is the footnote, and from sm on. -->
-					<TableHeadCell class="hidden px-2 py-3 sm:table-cell sm:px-4">Berechnet aus</TableHeadCell
-					>
+					<TableHeadCell class="hidden px-2 py-3 sm:table-cell sm:px-4">
+						Berechnet aus
+					</TableHeadCell>
 				</TableHead>
 				<TableBody class="divide-y">
 					<!-- First, because it is the number the table exists to produce; the rows below are
@@ -573,9 +574,9 @@
 				     ordinary row that happens to be bold. -->
 					<TableBodyRow class="border-b-2 border-gray-300 dark:border-gray-600">
 						<TableBodyCell class="px-2 py-3 font-semibold sm:px-4">Gesamt</TableBodyCell>
-						<TableBodyCell class="px-2 py-3 text-right font-semibold sm:px-4 {balanceColor(total)}"
-							>{euro(total)}</TableBodyCell
-						>
+						<TableBodyCell class="px-2 py-3 text-right font-semibold sm:px-4 {balanceColor(total)}">
+							{euro(total)}
+						</TableBodyCell>
 						<TableBodyCell class="hidden px-2 py-3 sm:table-cell sm:px-4"></TableBodyCell>
 					</TableBodyRow>
 					<!-- What the rows below do not account for, in the two columns a phone also
