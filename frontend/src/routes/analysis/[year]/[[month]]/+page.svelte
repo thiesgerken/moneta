@@ -722,15 +722,15 @@
 		<div class="grid gap-4 sm:grid-cols-2 {accrued() ? 'lg:grid-cols-4' : 'lg:grid-cols-5'}">
 			<Card class="max-w-none p-4">
 				<span class="text-sm text-gray-500 dark:text-gray-400">Einnahmen</span>
-				<span class="text-2xl font-semibold text-green-700 dark:text-green-400"
-					>{euro(detail.income)}</span
-				>
+				<span class="text-2xl font-semibold text-green-700 dark:text-green-400">
+					{euro(detail.income)}
+				</span>
 			</Card>
 			<Card class="max-w-none p-4">
 				<span class="text-sm text-gray-500 dark:text-gray-400">Ausgaben</span>
-				<span class="text-2xl font-semibold text-red-600 dark:text-red-400"
-					>{euro(detail.expenses)}</span
-				>
+				<span class="text-2xl font-semibold text-red-600 dark:text-red-400">
+					{euro(detail.expenses)}
+				</span>
 			</Card>
 			<Card class="max-w-none p-4">
 				<span class="text-sm text-gray-500 dark:text-gray-400">Delta</span>
@@ -755,9 +755,9 @@
 			{#if !accrued()}
 				<Card class="max-w-none p-4">
 					<span class="text-sm text-gray-500 dark:text-gray-400">Vermögen am Ende</span>
-					<span class="text-2xl font-semibold {balanceColor(detail.endTotal)}"
-						>{euro(detail.endTotal)}</span
-					>
+					<span class="text-2xl font-semibold {balanceColor(detail.endTotal)}">
+						{euro(detail.endTotal)}
+					</span>
 					{@const error = integrationError(detail)}
 					{#if error !== null}
 						<span class="text-xs text-gray-500 dark:text-gray-400">
@@ -808,15 +808,15 @@
 					<TableHead>
 						<TableHeadCell class="px-2 py-3 sm:px-4">Monat</TableHeadCell>
 						<TableHeadCell class="px-2 py-3 text-right sm:px-4">Delta</TableHeadCell>
-						<TableHeadCell class="hidden px-2 py-3 text-right sm:table-cell sm:px-4"
-							>Einnahmen</TableHeadCell
-						>
-						<TableHeadCell class="hidden px-2 py-3 text-right sm:table-cell sm:px-4"
-							>Ausgaben</TableHeadCell
-						>
-						<TableHeadCell class="hidden px-2 py-3 text-right sm:px-4 xl:table-cell"
-							>Anzahl</TableHeadCell
-						>
+						<TableHeadCell class="hidden px-2 py-3 text-right sm:table-cell sm:px-4">
+							Einnahmen
+						</TableHeadCell>
+						<TableHeadCell class="hidden px-2 py-3 text-right sm:table-cell sm:px-4">
+							Ausgaben
+						</TableHeadCell>
+						<TableHeadCell class="hidden px-2 py-3 text-right sm:px-4 xl:table-cell">
+							Anzahl
+						</TableHeadCell>
 						{#if !accrued()}
 							<TableHeadCell class="px-2 py-3 text-right sm:px-4">Vermögen Ende</TableHeadCell>
 						{/if}
@@ -844,20 +844,24 @@
 								<TableBodyCell
 									class="hidden px-2 py-3 text-right sm:table-cell sm:px-4 {restingAmountColor(
 										m.income
-									)}">{signedEuro(m.income)}</TableBodyCell
+									)}"
 								>
+									{signedEuro(m.income)}
+								</TableBodyCell>
 								<TableBodyCell
 									class="hidden px-2 py-3 text-right sm:table-cell sm:px-4 {restingAmountColor(
 										m.expenses
-									)}">{signedEuro(m.expenses)}</TableBodyCell
+									)}"
 								>
-								<TableBodyCell class="hidden px-2 py-3 text-right sm:px-4 xl:table-cell"
-									>{m.expenseCount}</TableBodyCell
-								>
+									{signedEuro(m.expenses)}
+								</TableBodyCell>
+								<TableBodyCell class="hidden px-2 py-3 text-right sm:px-4 xl:table-cell">
+									{m.expenseCount}
+								</TableBodyCell>
 								{#if !accrued()}
-									<TableBodyCell class="px-2 py-3 text-right sm:px-4 {balanceColor(m.endTotal)}"
-										>{euro(m.endTotal)}</TableBodyCell
-									>
+									<TableBodyCell class="px-2 py-3 text-right sm:px-4 {balanceColor(m.endTotal)}">
+										{euro(m.endTotal)}
+									</TableBodyCell>
 								{/if}
 							</TableBodyRow>
 						{/each}
@@ -887,16 +891,16 @@
 				<Table hoverable class="w-full text-left text-sm">
 					<TableHead>
 						<TableHeadCell class="px-2 py-3 sm:px-4">Konto</TableHeadCell>
-						<TableHeadCell class="hidden px-2 py-3 text-right sm:px-4 md:table-cell"
-							>Beginn</TableHeadCell
-						>
+						<TableHeadCell class="hidden px-2 py-3 text-right sm:px-4 md:table-cell">
+							Beginn
+						</TableHeadCell>
 						<TableHeadCell class="px-2 py-3 text-right sm:px-4">Ende</TableHeadCell>
-						<TableHeadCell class="hidden px-2 py-3 text-right sm:table-cell sm:px-4"
-							>Delta</TableHeadCell
-						>
-						<TableHeadCell class="hidden px-2 py-3 text-right sm:px-4 md:table-cell"
-							>Fehler</TableHeadCell
-						>
+						<TableHeadCell class="hidden px-2 py-3 text-right sm:table-cell sm:px-4">
+							Delta
+						</TableHeadCell>
+						<TableHeadCell class="hidden px-2 py-3 text-right sm:px-4 md:table-cell">
+							Fehler
+						</TableHeadCell>
 					</TableHead>
 					<TableBody class="divide-y">
 						{#each detail.byAccount as a (a.account.id)}
@@ -918,11 +922,13 @@
 								<TableBodyCell
 									class="hidden px-2 py-3 text-right sm:px-4 md:table-cell {balanceColor(
 										a.startAmount
-									)}">{euro(a.startAmount)}</TableBodyCell
+									)}"
 								>
-								<TableBodyCell class="px-2 py-3 text-right sm:px-4 {balanceColor(a.endAmount)}"
-									>{euro(a.endAmount)}</TableBodyCell
-								>
+									{euro(a.startAmount)}
+								</TableBodyCell>
+								<TableBodyCell class="px-2 py-3 text-right sm:px-4 {balanceColor(a.endAmount)}">
+									{euro(a.endAmount)}
+								</TableBodyCell>
 								{@const moved = a.endAmount - a.startAmount}
 								<TableBodyCell
 									class="hidden px-2 py-3 text-right font-semibold sm:table-cell sm:px-4 {restingAmountColor(

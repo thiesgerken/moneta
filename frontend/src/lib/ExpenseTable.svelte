@@ -949,9 +949,9 @@
 
 {#snippet statusBadges(expense: Flagged)}
 	{#each STATES.filter((state) => expense[state.flag]) as state (state.flag)}
-		<span class={state.attention ? attentionChip : chip}
-			><state.icon class="h-3.5 w-3.5 shrink-0" />{state.label}</span
-		>
+		<span class={state.attention ? attentionChip : chip}>
+			<state.icon class="h-3.5 w-3.5 shrink-0" />{state.label}
+		</span>
 	{/each}
 {/snippet}
 
@@ -1152,9 +1152,9 @@
 									<td class="px-3 py-2">
 										{position.title}
 										{#if position.comments}
-											<span class="block text-xs text-gray-500 dark:text-gray-400"
-												>{position.comments}</span
-											>
+											<span class="block text-xs text-gray-500 dark:text-gray-400">
+												{position.comments}
+											</span>
 										{/if}
 									</td>
 									<td class="px-3 py-2 text-right whitespace-nowrap">
@@ -1181,8 +1181,10 @@
 								<a
 									class="text-primary-600 dark:text-primary-400 break-all hover:underline"
 									href={receipt.uri}
-									target="_blank">{receipt.uri}</a
+									target="_blank"
 								>
+									{receipt.uri}
+								</a>
 							</li>
 						{/each}
 					</ul>
@@ -1440,8 +1442,9 @@
 			<p class="mb-5 text-sm text-red-600 dark:text-red-400">{actionError}</p>
 		{/if}
 		<div class="space-x-2">
-			<Button type="submit" value="delete" color="red" onclick={handleDeleteExpense}>Löschen</Button
-			>
+			<Button type="submit" value="delete" color="red" onclick={handleDeleteExpense}>
+				Löschen
+			</Button>
 			<Button
 				type="submit"
 				value="cancel"
@@ -1865,9 +1868,9 @@
 					     the cell's min-content width, and a table column is sized by that. With
 					     break-word the column stayed as wide as "Auslandskrankenversicherung" and the
 					     title ran across the amount beside it. -->
-						<span class="block wrap-anywhere md:truncate {titleColor(expense.title)}"
-							>{expense.title}</span
-						>
+						<span class="block wrap-anywhere md:truncate {titleColor(expense.title)}">
+							{expense.title}
+						</span>
 						<span class="mt-1 flex flex-wrap gap-1 text-xs empty:mt-0 md:hidden">
 							{@render statusBadges(expense)}
 						</span>
@@ -1884,15 +1887,15 @@
 						title={transactionText(expense.transactions)}
 					>
 						{#if expense.store || notes}
-							{expense.store}<span class="text-gray-500 dark:text-gray-400"
-								>{expense.store && notes ? ' · ' : ''}{notes}</span
-							>
+							{expense.store}<span class="text-gray-500 dark:text-gray-400">
+								{expense.store && notes ? ' · ' : ''}{notes}
+							</span>
 						{:else}
 							<!-- monospace because it is machine output: the reference numbers and IBANs
 							     in it are read character by character -->
-							<span class="font-mono text-xs text-gray-500 dark:text-gray-400"
-								>{transactionSummary(expense.transactions)}</span
-							>
+							<span class="font-mono text-xs text-gray-500 dark:text-gray-400">
+								{transactionSummary(expense.transactions)}
+							</span>
 						{/if}
 					</TableBodyCell>
 					<TableBodyCell class="hidden px-4 py-3 md:table-cell">
@@ -1934,8 +1937,9 @@
 								<span class="truncate font-medium {titleColor(expense.title)}">
 									{expense.title || 'Ohne Titel'}{#if expense.store}<span
 											class="ms-1 font-normal text-gray-500 dark:text-gray-400"
-											>· {expense.store}</span
-										>{/if}
+										>
+											· {expense.store}
+										</span>{/if}
 								</span>
 								<span class="shrink-0 {restingAmountColor(expense.effectiveAmount)}">
 									{signedEuro(expense.effectiveAmount * partOf(expense))}
@@ -1963,12 +1967,12 @@
 			>
 				<span class="text-sm font-normal text-gray-500 dark:text-gray-400">
 					Einträge
-					<span class="font-semibold text-gray-900 dark:text-white"
-						>{(currentPage - 1) * itemsPerPage + 1}-{Math.min(
+					<span class="font-semibold text-gray-900 dark:text-white">
+						{(currentPage - 1) * itemsPerPage + 1}-{Math.min(
 							currentPage * itemsPerPage,
 							totalCount
-						)}</span
-					>
+						)}
+					</span>
 					von
 					<span class="font-semibold text-gray-900 dark:text-white">{totalCount}</span>
 				</span>
@@ -1983,24 +1987,30 @@
 						<ActionButton
 							class="hidden md:inline-flex"
 							disabled={currentPage === 1}
-							onclick={() => (currentPage = 1)}>1</ActionButton
+							onclick={() => (currentPage = 1)}
 						>
+							1
+						</ActionButton>
 						<Button class="hidden md:inline-flex" disabled>...</Button>
 					{/if}
 					{#each [currentPage - 2, currentPage - 1, currentPage, currentPage + 1, currentPage + 2].filter((page) => page > 0 && page <= totalPages) as pageNumber (pageNumber)}
 						<ActionButton
 							class="hidden md:inline-flex"
 							disabled={currentPage === pageNumber}
-							onclick={() => (currentPage = pageNumber)}>{pageNumber}</ActionButton
+							onclick={() => (currentPage = pageNumber)}
 						>
+							{pageNumber}
+						</ActionButton>
 					{/each}
 					{#if currentPage < totalPages - 2}
 						<Button class="hidden md:inline-flex" disabled>...</Button>
 						<ActionButton
 							class="hidden md:inline-flex"
 							disabled={currentPage === totalPages}
-							onclick={() => (currentPage = totalPages)}>{totalPages}</ActionButton
+							onclick={() => (currentPage = totalPages)}
 						>
+							{totalPages}
+						</ActionButton>
 					{/if}
 					<ActionButton onclick={() => currentPage++} disabled={currentPage >= totalPages}>
 						<ChevronRightOutline size="xs" class="m-1.5" />

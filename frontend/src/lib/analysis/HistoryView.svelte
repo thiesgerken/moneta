@@ -379,19 +379,19 @@
 				<TableHead>
 					<TableHeadCell class="px-2 py-3 sm:px-4">{periodWord}</TableHeadCell>
 					<TableHeadCell class="px-2 py-3 text-right sm:px-4">Delta</TableHeadCell>
-					<TableHeadCell class="hidden px-2 py-3 text-right sm:table-cell sm:px-4"
-						>Einnahmen</TableHeadCell
-					>
-					<TableHeadCell class="hidden px-2 py-3 text-right sm:table-cell sm:px-4"
-						>Ausgaben</TableHeadCell
-					>
-					<TableHeadCell class="hidden px-2 py-3 text-right sm:px-4 xl:table-cell"
-						>Anzahl</TableHeadCell
-					>
+					<TableHeadCell class="hidden px-2 py-3 text-right sm:table-cell sm:px-4">
+						Einnahmen
+					</TableHeadCell>
+					<TableHeadCell class="hidden px-2 py-3 text-right sm:table-cell sm:px-4">
+						Ausgaben
+					</TableHeadCell>
+					<TableHeadCell class="hidden px-2 py-3 text-right sm:px-4 xl:table-cell">
+						Anzahl
+					</TableHeadCell>
 					{#if !accrued()}
-						<TableHeadCell class="hidden px-2 py-3 text-right sm:px-4 xl:table-cell"
-							>Vermögen Beginn</TableHeadCell
-						>
+						<TableHeadCell class="hidden px-2 py-3 text-right sm:px-4 xl:table-cell">
+							Vermögen Beginn
+						</TableHeadCell>
 						<TableHeadCell class="px-2 py-3 text-right sm:px-4">Vermögen Ende</TableHeadCell>
 					{/if}
 					<!-- Only on the value axis. The error is the gap between the balances and what the
@@ -440,25 +440,31 @@
 							<TableBodyCell
 								class="hidden px-2 py-3 text-right sm:table-cell sm:px-4 {restingAmountColor(
 									o.income
-								)}">{signedEuro(o.income)}</TableBodyCell
+								)}"
 							>
+								{signedEuro(o.income)}
+							</TableBodyCell>
 							<TableBodyCell
 								class="hidden px-2 py-3 text-right sm:table-cell sm:px-4 {restingAmountColor(
 									o.expenses
-								)}">{signedEuro(o.expenses)}</TableBodyCell
+								)}"
 							>
-							<TableBodyCell class="hidden px-2 py-3 text-right sm:px-4 xl:table-cell"
-								>{o.expenseCount}</TableBodyCell
-							>
+								{signedEuro(o.expenses)}
+							</TableBodyCell>
+							<TableBodyCell class="hidden px-2 py-3 text-right sm:px-4 xl:table-cell">
+								{o.expenseCount}
+							</TableBodyCell>
 							{#if !accrued()}
 								<TableBodyCell
 									class="hidden px-2 py-3 text-right sm:px-4 xl:table-cell {balanceColor(
 										o.startTotal
-									)}">{euro(o.startTotal)}</TableBodyCell
+									)}"
 								>
-								<TableBodyCell class="px-2 py-3 text-right sm:px-4 {balanceColor(o.endTotal)}"
-									>{euro(o.endTotal)}</TableBodyCell
-								>
+									{euro(o.startTotal)}
+								</TableBodyCell>
+								<TableBodyCell class="px-2 py-3 text-right sm:px-4 {balanceColor(o.endTotal)}">
+									{euro(o.endTotal)}
+								</TableBodyCell>
 							{/if}
 							{@const error = integrationError(o)}
 							{#if error !== null}

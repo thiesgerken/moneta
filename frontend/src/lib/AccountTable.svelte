@@ -330,8 +330,9 @@
 			Soll das Konto <b>{accountToDelete?.name}</b> wirklich gelöscht werden?
 		</h3>
 		<div class="space-x-2">
-			<Button type="submit" value="delete" color="red" onclick={handleDeleteAccount}>Löschen</Button
-			>
+			<Button type="submit" value="delete" color="red" onclick={handleDeleteAccount}>
+				Löschen
+			</Button>
 			<Button
 				type="submit"
 				value="cancel"

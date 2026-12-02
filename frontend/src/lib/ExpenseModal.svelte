@@ -811,8 +811,9 @@
 							/>
 							<span
 								class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-gray-500"
-								>€</span
 							>
+								€
+							</span>
 						</div>
 					</div>
 				{/if}
@@ -1070,8 +1071,9 @@
 									/>
 									<span
 										class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-gray-500"
-										>€</span
 									>
+										€
+									</span>
 								</div>
 							</td>
 							<td class="px-2">

@@ -140,9 +140,9 @@
 					<div class="min-w-0 space-y-2">
 						<div class="flex flex-wrap items-center gap-2">
 							<span class="font-medium text-gray-900 dark:text-white">{key.name}</span>
-							<Badge color="gray"
-								>{key.access === 'READ' ? 'Nur lesen' : 'Lesen und schreiben'}</Badge
-							>
+							<Badge color="gray">
+								{key.access === 'READ' ? 'Nur lesen' : 'Lesen und schreiben'}
+							</Badge>
 							{#if key.expiresAt && key.expiresAt <= new Date()}
 								<Badge color="red">Abgelaufen</Badge>
 							{/if}
@@ -170,8 +170,10 @@
 						onclick={() => {
 							removing = { id: key.id, name: key.name };
 							error = '';
-						}}>Entfernen</Button
+						}}
 					>
+						Entfernen
+					</Button>
 				</li>
 			{/each}
 		</ul>
@@ -214,11 +216,12 @@
 		</div>
 	</form>
 	{#snippet footer()}
-		<Button color="alternative" onclick={() => (creating = false)} disabled={busy}>Abbrechen</Button
-		>
-		<Button type="submit" form="create-api-key" disabled={busy || !name.trim() || expiryInvalid}
-			>Erstellen</Button
-		>
+		<Button color="alternative" onclick={() => (creating = false)} disabled={busy}>
+			Abbrechen
+		</Button>
+		<Button type="submit" form="create-api-key" disabled={busy || !name.trim() || expiryInvalid}>
+			Erstellen
+		</Button>
 	{/snippet}
 </Modal>
 
@@ -244,8 +247,10 @@
 			onclick={() => {
 				token = '';
 				copied = false;
-			}}>Gesichert, schließen</Button
+			}}
 		>
+			Gesichert, schließen
+		</Button>
 		<Button onclick={copy}>{copied ? 'Kopiert' : 'Kopieren'}</Button>
 	{/snippet}
 </Modal>

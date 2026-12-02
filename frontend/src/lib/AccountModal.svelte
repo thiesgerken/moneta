@@ -302,9 +302,9 @@
 						color={ownershipFractionError ? 'red' : undefined}
 						required
 					/>
-					<span class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-gray-500"
-						>%</span
-					>
+					<span class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-gray-500">
+						%
+					</span>
 				</div>
 			</div>
 			<div>
