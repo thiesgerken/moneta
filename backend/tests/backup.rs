@@ -82,15 +82,16 @@ INSERT INTO accounts (id, user_id, name, description, color, iban, kind, availab
 
 INSERT INTO expenses (id, title, store, description, comments, reference_amount, accrual_start,
                       accrual_end, is_template, is_tax_relevant, is_unchecked, is_incomplete,
-                      is_extraordinary, receipts, positions, created_at, updated_at) VALUES
+                      is_extraordinary, receipts, positions, created_at, updated_at, metadata) VALUES
     ('00000000-0000-7000-8000-0000000000e1', 'Wocheneinkauf', 'REWE', 'geteilt', 'halbe-halbe',
      -9000, '2030-02-01 12:00+00', '2030-02-01 12:00+00', false, true, true, false, false,
      '[{"uri": "dms://beleg/1", "ocr": "REWE SAGT DANKE"}]',
      '[{"amount": -450, "quantity": 1.5, "unit": "kg", "title": "Äpfel", "comments": ""}]',
-     '2030-02-01 13:00+00', '2030-02-02 09:30:00.123456+00'),
+     '2030-02-01 13:00+00', '2030-02-02 09:30:00.123456+00', '{}'),
     ('00000000-0000-7000-8000-0000000000e2', 'Bargeld', 'BEISPIELMARKT/TESTSTADT', '', '',
      NULL, '2030-01-01 12:00+00', '2030-12-31 12:00+00', true, false, false, true, true,
-     '[]', '[]', '2030-01-01 13:00+00', '2030-01-01 13:00+00');
+     '[]', '[]', '2030-01-01 13:00+00', '2030-01-01 13:00+00',
+     '{"client": {"ids": [1, 2], "open": true}, "another": "value"}');
 
 INSERT INTO expense_transactions (expense_id, account_id, idx, date, amount, fraction, comments,
                                   statement, booking_date) VALUES
@@ -303,6 +304,20 @@ async fn export_and_import_round_trip_and_refuse() {
         "an imported user can sign in or reach renditier without being given a credential"
     );
     assert_eq!(count(conn, "api_keys").await, 0);
+
+    let generated = moneta::rules::generate_periodic_expenses(
+        conn,
+        None,
+        "2030-04-01T12:00:00Z".parse().unwrap(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(generated, 1);
+    assert_eq!(
+        Backup::load(conn).await.unwrap().expense_metadata,
+        first.expense_metadata,
+        "a generated expense inherited its template's metadata"
+    );
 
     // --- refusals --------------------------------------------------------------------------
 

@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::error::Error;
+use std::sync::atomic::Ordering;
 
 use uuid::Uuid;
 
@@ -29,7 +30,7 @@ use chrono::DateTime;
 use chrono::Utc;
 use diesel::dsl::sql;
 use diesel::prelude::*;
-use diesel::sql_types::{Bool, Nullable, Text, Timestamptz};
+use diesel::sql_types::{Bool, Jsonb, Nullable, Text, Timestamptz};
 use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
 use juniper::{FieldResult, GraphQLEnum, GraphQLObject, graphql_object};
 
@@ -224,6 +225,16 @@ impl GraphQLExpense {
 
     fn effective_amount(&self) -> f64 {
         self.data.effective_amount
+    }
+
+    /// Shared client data as a JSON-encoded string, or null if the key is absent.
+    async fn metadata(&self, context: &Context, key: String) -> FieldResult<Option<String>> {
+        let value: Option<serde_json::Value> = expenses::table
+            .find(self.data.upstream_id)
+            .select(expenses::metadata.retrieve_as_object(key).nullable())
+            .first(&mut context.conn().await?)
+            .await?;
+        Ok(value.map(|value| value.to_string()))
     }
 
     async fn changelog(&self, context: &Context) -> FieldResult<Vec<GraphQLExpenseChangelogEntry>> {
@@ -846,12 +857,53 @@ impl ExpenseQuery {
 
 pub struct ExpenseMutation;
 
+async fn begin_expense_write(context: &Context) -> FieldResult<Uuid> {
+    context.wrote.store(true, Ordering::Relaxed);
+    require_user(context).await
+}
+
 #[graphql_object(
     Context = Context,
 )]
 impl ExpenseMutation {
-    pub async fn delete(context: &Context, id: Uuid) -> FieldResult<bool> {
+    /// Set one shared key to a JSON-encoded value (at most 16 KiB of compact JSON).
+    /// Pass GraphQL null to remove it. Does not edit the booking or its changelog.
+    async fn set_metadata(
+        context: &Context,
+        id: Uuid,
+        key: String,
+        value: Option<String>,
+    ) -> FieldResult<bool> {
         let user_id = require_user(context).await?;
+        let compact = value
+            .as_deref()
+            .map(serde_json::from_str)
+            .transpose()?
+            .as_ref()
+            .map(crate::models::compact_metadata_value)
+            .transpose()?;
+
+        let visible = scoped::expenses(user_id)
+            .filter(expenses_rendered::id.eq(id))
+            .select(expenses_rendered::upstream_id);
+        // Apply the key to the row PostgreSQL locks, not to a copy read before another writer.
+        let updated = sql::<Jsonb>("jsonb_set_lax(metadata, ARRAY[")
+            .bind::<Text, _>(key)
+            .sql("], ")
+            .bind::<Nullable<Text>, _>(compact)
+            .sql("::jsonb, true, 'delete_key')");
+        let count = diesel::update(expenses::table.filter(expenses::id.eq_any(visible)))
+            .set(expenses::metadata.eq(updated))
+            .execute(&mut context.conn().await?)
+            .await?;
+        if count == 0 {
+            return Err(format!("Expense {id} not found").into());
+        }
+        Ok(true)
+    }
+
+    pub async fn delete(context: &Context, id: Uuid) -> FieldResult<bool> {
+        let user_id = begin_expense_write(context).await?;
         let conn = &mut context.conn().await?;
 
         // the rendering is what the user was shown, so it is what they are allowed to remove
@@ -890,7 +942,7 @@ impl ExpenseMutation {
         context: &Context,
         expense: RenderedExpenseCreateInput,
     ) -> FieldResult<GraphQLExpense> {
-        let user_id = require_user(context).await?;
+        let user_id = begin_expense_write(context).await?;
         let conn = &mut context.conn().await?;
 
         let entry = validate_and_unrender(conn, user_id, expense).await?;
@@ -922,7 +974,7 @@ impl ExpenseMutation {
         id: Uuid,
         expense: RenderedExpenseUpdateInput,
     ) -> FieldResult<GraphQLExpense> {
-        let user_id = require_user(context).await?;
+        let user_id = begin_expense_write(context).await?;
         let conn = &mut context.conn().await?;
 
         let rendered = load_rendered(conn, user_id, id).await?;
@@ -976,7 +1028,7 @@ impl ExpenseMutation {
         into: Uuid,
         from: Vec<Uuid>,
     ) -> FieldResult<GraphQLExpense> {
-        let user_id = require_user(context).await?;
+        let user_id = begin_expense_write(context).await?;
         let conn = &mut context.conn().await?;
 
         // the rendering is what the reader was shown, so it is what they may act on; anything
@@ -1065,7 +1117,7 @@ impl ExpenseMutation {
     /// Nothing is recorded in `seen_deliveries`: the line was delivered once already, and a
     /// second record of it is what would make the next statement upload skip a real payment.
     pub async fn resort(context: &Context, id: Uuid) -> FieldResult<GraphQLExpense> {
-        let user_id = require_user(context).await?;
+        let user_id = begin_expense_write(context).await?;
         let conn = &mut context.conn().await?;
 
         let upstream_id = load_rendered(conn, user_id, id).await?.upstream_id;
@@ -1136,7 +1188,7 @@ impl ExpenseMutation {
     /// written. An expense that was already confirmed is left alone and gets no changelog
     /// entry, since nothing about it changed.
     pub async fn confirm(context: &Context, ids: Vec<Uuid>) -> FieldResult<Vec<GraphQLExpense>> {
-        let user_id = require_user(context).await?;
+        let user_id = begin_expense_write(context).await?;
         let conn = &mut context.conn().await?;
 
         let mut upstream_ids = Vec::with_capacity(ids.len());

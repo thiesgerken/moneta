@@ -117,6 +117,17 @@ reference amount, and against the target's it would silently be a different sum.
 period is deliberately not extended, because a refund does not lengthen what a purchase was
 for and instalments do, so the edit modal opens straight afterwards.
 
+### Expense metadata for API clients
+
+`expenses.setMetadata(id, key, value)` writes one key without replacing other clients' keys.
+Send a JSON-encoded string (up to 16 KiB of compact UTF-8 JSON) or GraphQL `null` to remove
+the key. `Expense.metadata(key)` returns a JSON-encoded string or `null` for a missing key.
+Everyone who can see the expense shares the same data. API keys need write access to change it.
+
+Metadata survives ordinary edits and export/import. It does not change the booking, its
+changelog or the analysis. Rules do not copy template metadata. Merging keeps only the
+survivor's metadata, so clients may need to recheck the merged expense.
+
 ## Balances
 
 A balance is a reading somebody took, not a derived figure — see
