@@ -220,12 +220,9 @@ impl Backup {
 
         for (&id, metadata) in &self.expense_metadata {
             refers("metadata", id, "expense", Some(id), &expense_ids)?;
-            let object = metadata
-                .as_object()
-                .ok_or_else(|| format!("expense {id}: metadata must be an object"))?;
-            for value in object.values() {
-                crate::models::compact_metadata_value(value)
-                    .map_err(|error| format!("expense {id}: {error}"))?;
+            // The size limit is for API inputs. PostgreSQL can expand exponents in stored JSON.
+            if !metadata.is_object() {
+                return Err(format!("expense {id}: metadata must be an object"));
             }
         }
 

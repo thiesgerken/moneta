@@ -93,6 +93,10 @@ INSERT INTO expenses (id, title, store, description, comments, reference_amount,
      '[]', '[]', '2030-01-01 13:00+00', '2030-01-01 13:00+00',
      '{"client": {"ids": [1, 2], "open": true}, "another": "value"}');
 
+-- Compact input fits the API limit, but jsonb expands each 1e18 to 19 digits on export.
+UPDATE expenses SET metadata = metadata || jsonb_build_object('numbers', array_fill(1e18, ARRAY[1000]))
+WHERE is_template;
+
 INSERT INTO expense_transactions (expense_id, account_id, idx, date, amount, fraction, comments,
                                   statement, booking_date) VALUES
     ('00000000-0000-7000-8000-0000000000e1', '00000000-0000-7000-8000-0000000000a1', 0,

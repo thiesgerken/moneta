@@ -174,6 +174,18 @@ async fn expense_metadata(
     );
     assert_eq!(node["second"], "false");
 
+    let nested = format!("{}0{}", "[".repeat(32), "]".repeat(32));
+    success(&set(write, ID, "other.key", Some(&nested)).await);
+    for too_deep in [
+        format!(r#"{{"items":{nested}}}"#),
+        format!("{}0{}", "[".repeat(127), "]".repeat(127)),
+    ] {
+        assert!(set(write, ID, "other.key", Some(&too_deep)).await.body["errors"].is_array());
+    }
+    let found = query(client, GET, Some(read)).await;
+    success(&found);
+    assert_eq!(found.body["data"]["expenses"]["get"]["second"], nested);
+
     // The UTF-8 bytes and JSON quotes count, whitespace outside the value does not.
     let limit = format!("\"{}\"", "é".repeat(8191));
     success(&set(write, ID, "other.key", Some(&format!("  {limit} "))).await);

@@ -758,7 +758,7 @@ type ExpenseDeliveryResult {
 
 type ExpenseMutation {
   """
-    Set one shared key to a JSON-encoded value (at most 16 KiB of compact JSON).
+    Set one shared key to a JSON-encoded value (at most 16 KiB compact and 32 levels deep).
     Pass GraphQL null to remove it. Does not edit the booking or its changelog.
   """
   setMetadata(id: UUID!, key: String!, value: String): Boolean!

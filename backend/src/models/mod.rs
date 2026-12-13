@@ -28,14 +28,6 @@ use juniper::{GraphQLInputObject, GraphQLObject};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-pub(crate) fn compact_metadata_value(value: &serde_json::Value) -> Result<String, &'static str> {
-    let compact = value.to_string();
-    if compact.len() > 16 * 1024 {
-        return Err("Expense metadata value exceeds 16 KiB");
-    }
-    Ok(compact)
-}
-
 #[derive(Debug, Clone, Queryable, Selectable, Insertable)]
 #[diesel(table_name = crate::schema::users, check_for_backend(diesel::pg::Pg))]
 pub struct User {

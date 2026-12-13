@@ -855,6 +855,30 @@ impl ExpenseQuery {
     }
 }
 
+fn compact_metadata_value(raw: &str) -> FieldResult<String> {
+    use serde_json::Value;
+
+    fn fits_depth(value: &Value, remaining: usize) -> bool {
+        match value {
+            Value::Array(_) | Value::Object(_) if remaining == 0 => false,
+            Value::Array(items) => items.iter().all(|v| fits_depth(v, remaining - 1)),
+            Value::Object(fields) => fields.values().all(|v| fits_depth(v, remaining - 1)),
+            _ => true,
+        }
+    }
+
+    let value = serde_json::from_str(raw)?;
+    // The backup parser needs headroom for the document and its enclosing metadata maps.
+    if !fits_depth(&value, 32) {
+        return Err("Expense metadata value exceeds 32 levels of nesting".into());
+    }
+    let compact = value.to_string();
+    if compact.len() > 16 * 1024 {
+        return Err("Expense metadata value exceeds 16 KiB".into());
+    }
+    Ok(compact)
+}
+
 pub struct ExpenseMutation;
 
 async fn begin_expense_write(context: &Context) -> FieldResult<Uuid> {
@@ -866,7 +890,7 @@ async fn begin_expense_write(context: &Context) -> FieldResult<Uuid> {
     Context = Context,
 )]
 impl ExpenseMutation {
-    /// Set one shared key to a JSON-encoded value (at most 16 KiB of compact JSON).
+    /// Set one shared key to a JSON-encoded value (at most 16 KiB compact and 32 levels deep).
     /// Pass GraphQL null to remove it. Does not edit the booking or its changelog.
     async fn set_metadata(
         context: &Context,
@@ -875,13 +899,7 @@ impl ExpenseMutation {
         value: Option<String>,
     ) -> FieldResult<bool> {
         let user_id = require_user(context).await?;
-        let compact = value
-            .as_deref()
-            .map(serde_json::from_str)
-            .transpose()?
-            .as_ref()
-            .map(crate::models::compact_metadata_value)
-            .transpose()?;
+        let compact = value.as_deref().map(compact_metadata_value).transpose()?;
 
         let visible = scoped::expenses(user_id)
             .filter(expenses_rendered::id.eq(id))
