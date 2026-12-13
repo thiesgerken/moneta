@@ -111,6 +111,65 @@ async fn sql(pool: &moneta::Pool, statement: &str) {
         .unwrap();
 }
 
+async fn cli_keys(url: &str, machine: &Client) {
+    let create = |user: &str, name: &str, options: &[&str]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_moneta"))
+            .env("MONETA__DATABASE__URL", url)
+            .args(["api-key", "create", "--user", user, "--name", name])
+            .args(options)
+            .output()
+            .unwrap()
+    };
+    for rejected in [
+        create("missing-user", "Reader", &[]),
+        create("dummy-alice", "   ", &[]),
+        create(
+            "dummy-alice",
+            "Past",
+            &["--expires", "2000-01-01T00:00:00Z"],
+        ),
+        create("dummy-alice", "Date only", &["--expires", "2031-01-01"]),
+    ] {
+        assert!(!rejected.status.success());
+        assert!(rejected.stdout.is_empty());
+        assert!(!rejected.stderr.is_empty());
+    }
+
+    let expiry = (Utc::now() + chrono::Duration::days(1)).to_rfc3339();
+    let writer = create("dummy-alice", "Writer", &[]);
+    let reader = create(
+        "dummy-bob",
+        "Reader",
+        &["--read-only", "--expires", &expiry],
+    );
+    for (output, owner) in [(writer, MINE), (reader, THEIRS)] {
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let token = stdout.strip_suffix('\n').unwrap();
+        assert!(token.starts_with("mk_") && token.len() == 55);
+        assert!(!String::from_utf8_lossy(&output.stderr).contains(token));
+        let identity = query(machine, "{ users { me { id } } }", Some(token)).await;
+        success(&identity);
+        assert_eq!(identity.body["data"]["users"]["me"]["id"], owner);
+
+        let write = query(
+            machine,
+            "mutation { expenses { setMetadata(id: \"00000000-0000-7000-8000-0000000000e1\", key: \"cli\", value: \"true\") } }",
+            Some(token),
+        ).await;
+        if owner == MINE {
+            success(&write);
+            assert_eq!(write.body["data"]["expenses"]["setMetadata"], true);
+        } else {
+            code(&write, "FORBIDDEN");
+        }
+    }
+}
+
 async fn expense_metadata(
     client: &Client,
     pool: &moneta::Pool,
@@ -561,6 +620,7 @@ async fn credentials_preserve_the_browser_and_owner_boundaries() {
     sql(&pool, "DROP TABLE api_key_test_updates").await;
 
     expense_metadata(&machine, &pool, &read, &write, &other_token).await;
+    cli_keys(&url, &machine).await;
 
     let (expired_id, expired) = create(
         &browser,
