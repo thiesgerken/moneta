@@ -9,7 +9,7 @@
 //! name expenses, accounts and categories by id inside jsonb, and `target_id` is deliberately
 //! not a foreign key, so fresh ids would quietly detach the history from what it describes.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::error::Error;
 use std::io::Read;
 
@@ -39,6 +39,7 @@ pub struct Backup {
     pub categories: Vec<Category>,
     pub accounts: Vec<Account>,
     pub expenses: Vec<Expense>,
+    pub expense_metadata: BTreeMap<Uuid, serde_json::Value>,
     pub balances: Vec<Balance>,
     pub periodic_rules: Vec<PeriodicRule>,
     pub automation_rules: Vec<AutomationRule>,
@@ -112,6 +113,13 @@ impl Backup {
                 .load(conn)
                 .await?,
             expenses: load_expenses(conn).await?,
+            expense_metadata: expenses::table
+                .filter(expenses::metadata.ne(serde_json::json!({})))
+                .select((expenses::id, expenses::metadata))
+                .load::<(Uuid, serde_json::Value)>(conn)
+                .await?
+                .into_iter()
+                .collect(),
             balances: balances::table
                 .order_by(balances::id)
                 .select(Balance::as_select())
@@ -207,6 +215,14 @@ impl Backup {
                     Some(c.category_id),
                     &category_ids,
                 )?;
+            }
+        }
+
+        for (&id, metadata) in &self.expense_metadata {
+            refers("metadata", id, "expense", Some(id), &expense_ids)?;
+            // The size limit is for API inputs. PostgreSQL can expand exponents in stored JSON.
+            if !metadata.is_object() {
+                return Err(format!("expense {id}: metadata must be an object"));
             }
         }
 
@@ -307,9 +323,11 @@ impl Backup {
         let mut rows = Vec::new();
         let mut transactions = Vec::new();
         let mut categorizations = Vec::new();
+        let empty = serde_json::json!({});
         for expense in &self.expenses {
             let (row, t, c) = expense.split();
-            rows.push(row);
+            let metadata = self.expense_metadata.get(&expense.id).unwrap_or(&empty);
+            rows.push((row, expenses::metadata.eq(metadata)));
             transactions.extend(t);
             categorizations.extend(c);
         }
@@ -491,6 +509,7 @@ mod tests {
                  ],
                  "positions": [], "createdAt": AT, "updatedAt": AT}
             ],
+            "expenseMetadata": {},
             "balances": [],
             "periodicRules": [
                 {"id": "00000000-0000-7000-8000-0000000000f1", "userId": RUDOLPH,
@@ -548,7 +567,10 @@ mod tests {
 
     #[test]
     fn dangling_references_are_rejected() {
-        let cases: [(&str, Breakage); 5] = [
+        let cases: [(&str, Breakage); 6] = [
+            ("expense metadata", |b| {
+                b["expenseMetadata"][NOWHERE] = json!({"flag": true})
+            }),
             ("account", |b| b["accounts"][0]["userId"] = json!(NOWHERE)),
             ("synced account", |b| {
                 b["accounts"][0]["syncAccountId"] = json!(NOWHERE);

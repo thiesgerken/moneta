@@ -36,7 +36,7 @@ pub struct Context {
     pub user_id: Arc<RwLock<Option<Uuid>>>,
     pub credential: Credential,
     pub cache: Arc<AnalysisCache>,
-    /// Set by the mutation root, read once the request is done. The cache is dropped after
+    /// Set by financial mutations, read once the request is done. The cache is dropped after
     /// the write has committed rather than when the field is entered: clearing first leaves a
     /// concurrent read free to refill it with what the write is in the middle of replacing.
     pub wrote: AtomicBool,
@@ -410,10 +410,7 @@ impl Query {
     Context = Context,
 )]
 impl Mutation {
-    // A `///` here would land in the SDL. The one write that does not drop the analysis
-    // cache: this branch is login, logout and the visit marker, and the marker is recorded on
-    // every single dashboard load. Dropping it here would mean the dashboard invalidates the
-    // answers it is about to ask for.
+    // Recording a visit on every dashboard load must not invalidate its own answers.
     fn users(context: &Context) -> juniper::FieldResult<UserMutation> {
         require_browser(context)?;
         Ok(UserMutation)
@@ -435,8 +432,8 @@ impl Mutation {
         BalanceMutation
     }
 
-    fn expenses(context: &Context) -> ExpenseMutation {
-        context.wrote.store(true, Ordering::Relaxed);
+    // Expense mutations mark financial writes individually: setMetadata changes no figure.
+    fn expenses() -> ExpenseMutation {
         ExpenseMutation
     }
 
@@ -505,6 +502,16 @@ mod tests {
         assert!(
             wrote("mutation { expenses { delete(id: \"00000000-0000-0000-0000-000000000000\") } }")
                 .await
+        );
+    }
+
+    #[tokio::test]
+    async fn writing_expense_metadata_preserves_the_analysis_cache() {
+        assert!(
+            !wrote(
+                r#"mutation { expenses { setMetadata(id: "00000000-0000-0000-0000-000000000000", key: "client", value: "true") } }"#
+            )
+            .await
         );
     }
 

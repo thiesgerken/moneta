@@ -148,6 +148,7 @@ diesel::table! {
         positions -> Jsonb,
         created_at -> Timestamptz,
         updated_at -> Timestamptz,
+        metadata -> Jsonb,
     }
 }
 

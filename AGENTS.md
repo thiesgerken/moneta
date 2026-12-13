@@ -218,9 +218,10 @@ Size it off that line, not off a guess.
 honest is the mutation root in `root.rs`: financial branches set `context.wrote`, and
 `graphql_handler` empties the cache once the request is done. Add a financial mutation branch
 without that line and a write leaves stale months on the screen until the TTL runs out.
-`users` and `apiKeys` deliberately do not: visit markers, credential management and
-authentication/last-use writes do not affect financial answers. `root.rs` and the real-handler
-API-key tests hold those exceptions.
+`users`, `apiKeys` and `expenses.setMetadata` deliberately do not: visit markers, credential
+management, authentication/last-use writes and client data do not affect financial answers.
+The expense branch marks financial writes per field. `root.rs` and the real-handler API-key
+tests hold those exceptions.
 
 **`Remote-User` is believed from the socket peer and nothing else.** `Request::client_ip()`
 looks tempting and is wrong here: it prefers rocket's `ip_header`, `X-Real-IP` by default,
