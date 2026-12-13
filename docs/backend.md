@@ -13,7 +13,7 @@ migrations/         diesel migrations. The schema, the rendered views and the an
                     functions all live here
 src/
   bin/moneta.rs     entry point: config loading and subcommand dispatch
-  cli/              user, account, periodic, export and import subcommands
+  cli/              user, api-key, account, periodic, export and import subcommands
   backup.rs         the document export writes and import reads, and the checks on it
   config.rs         the settings struct
   lib.rs            password hashing, connection pool, migration runner
@@ -207,6 +207,7 @@ CI is strict: `clippy -D warnings` and `fmt --check` both fail the build, test c
 moneta serve                         # run the API
 moneta user --add|--update|--remove <name> | --list
 moneta user --renditier-token <name>   # paste renditier's API token on stdin; empty clears it
+moneta api-key create --user <name> --name <label> [--read-only] [--expires <timestamp>]
 moneta account --list x              # the flags take a dummy value, see below
 moneta account --sync <id1> <id2> [--invert x]
 moneta account --unsync <id>

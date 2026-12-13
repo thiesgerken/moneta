@@ -44,8 +44,9 @@ available the moment the first is written.
 
 ## API keys
 
-The API-Schlüssel page creates named credentials for Ferret and other machine clients;
-[api.md](api.md) shows how to use one.
+The API-Schlüssel page creates named credentials for Ferret and other machine clients.
+An operator can also [create one with `moneta api-key create`](operations.md#cli) for an
+existing user without signing in as them. [api.md](api.md) shows how to use a key.
 Choose **Nur lesen** for Ferret: it allows authenticated queries, not mutations. **Lesen
 und schreiben** also allows ordinary domain mutations, with exactly the browser user's
 existing ownership and visibility restrictions. Keys cannot manage credentials, log in/out,

@@ -94,6 +94,7 @@ database.
 moneta serve                         # run the API
 moneta user --add|--update|--remove <name> | --list
 moneta user --renditier-token <name>   # paste the token on stdin; empty clears it
+moneta api-key create --user <name> --name <label> [--read-only] [--expires <timestamp>]
 moneta account --list x              # the flags take a dummy value, see below
 moneta account --sync <id1> <id2> [--invert x]
 moneta account --unsync <id>
@@ -103,6 +104,11 @@ moneta export > moneta-export.json   # all users' data as JSON, see above
 moneta import < moneta-export.json   # only into a database without user data
 moneta schema                        # the GraphQL schema as SDL, for frontend/schema.graphql
 ```
+
+`moneta api-key create` takes an existing user's login name and writes just the secret to
+stdout once, so you can pipe it straight into a password manager. Keys are read-write unless
+you pass `--read-only`. They never expire unless you give a future RFC 3339 timestamp, for
+example `--expires 2031-01-01T00:00:00Z`. The owner lists and removes keys on **API-Schlüssel**.
 
 Note the odd argument shapes on `account`: `--list` and `--invert` are declared as value-taking
 options rather than flags, so they need a throwaway argument (`moneta account --list x`). Worth
