@@ -1,4 +1,5 @@
 pub mod account;
+pub mod api_key;
 pub mod export;
 pub mod import;
 pub mod periodic;
@@ -19,6 +20,7 @@ pub fn build() -> Command {
                 .help("specify multiple times (up to three) to increase verbosity level"),
         )
         .subcommand(user::build())
+        .subcommand(api_key::build())
         .subcommand(account::build())
         .subcommand(periodic::build())
         .subcommand(export::build())

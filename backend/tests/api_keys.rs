@@ -111,6 +111,196 @@ async fn sql(pool: &moneta::Pool, statement: &str) {
         .unwrap();
 }
 
+async fn cli_keys(url: &str, machine: &Client) {
+    let create = |user: &str, name: &str, options: &[&str]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_moneta"))
+            .env("MONETA__DATABASE__URL", url)
+            .args(["api-key", "create", "--user", user, "--name", name])
+            .args(options)
+            .output()
+            .unwrap()
+    };
+    for rejected in [
+        create("missing-user", "Reader", &[]),
+        create("dummy-alice", "   ", &[]),
+        create(
+            "dummy-alice",
+            "Past",
+            &["--expires", "2000-01-01T00:00:00Z"],
+        ),
+        create("dummy-alice", "Date only", &["--expires", "2031-01-01"]),
+    ] {
+        assert!(!rejected.status.success());
+        assert!(rejected.stdout.is_empty());
+        assert!(!rejected.stderr.is_empty());
+    }
+
+    let expiry = (Utc::now() + chrono::Duration::days(1)).to_rfc3339();
+    let writer = create("dummy-alice", "Writer", &[]);
+    let reader = create(
+        "dummy-bob",
+        "Reader",
+        &["--read-only", "--expires", &expiry],
+    );
+    for (output, owner) in [(writer, MINE), (reader, THEIRS)] {
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let token = stdout.strip_suffix('\n').unwrap();
+        assert!(token.starts_with("mk_") && token.len() == 55);
+        assert!(!String::from_utf8_lossy(&output.stderr).contains(token));
+        let identity = query(machine, "{ users { me { id } } }", Some(token)).await;
+        success(&identity);
+        assert_eq!(identity.body["data"]["users"]["me"]["id"], owner);
+
+        let write = query(
+            machine,
+            "mutation { expenses { setMetadata(id: \"00000000-0000-7000-8000-0000000000e1\", key: \"cli\", value: \"true\") } }",
+            Some(token),
+        ).await;
+        if owner == MINE {
+            success(&write);
+            assert_eq!(write.body["data"]["expenses"]["setMetadata"], true);
+        } else {
+            code(&write, "FORBIDDEN");
+        }
+    }
+}
+
+async fn expense_metadata(
+    client: &Client,
+    pool: &moneta::Pool,
+    read: &str,
+    write: &str,
+    other: &str,
+) {
+    const ID: &str = "00000000-0000-7000-8000-0000000000e1";
+    const SOURCE: &str = "00000000-0000-7000-8000-0000000000e2";
+    const GET: &str = r#"{ expenses { get(id: "00000000-0000-7000-8000-0000000000e1") {
+        client: metadata(key: "client") second: metadata(key: "other.key")
+    } } }"#;
+    let set = async |token: &str, id: &str, key: &str, value: Option<&str>| {
+        post(
+            client,
+            json!({
+                "query": "mutation($id: UUID!, $key: String!, $value: String) { expenses { setMetadata(id: $id, key: $key, value: $value) } }",
+                "variables": {"id": id, "key": key, "value": value}
+            }),
+            Some(&format!("Bearer {token}")),
+        )
+        .await
+    };
+
+    let cache = client
+        .rocket()
+        .state::<std::sync::Arc<moneta::graphql::cache::AnalysisCache>>()
+        .unwrap();
+    moneta::graphql::cache::cached(cache, "metadata".into(), async { Ok(7) })
+        .await
+        .unwrap();
+    let before = snapshot(pool).await;
+    let document = r#"{"ids":[1,null],"open":true}"#;
+    let (a, b) = tokio::join!(
+        set(write, ID, "client", Some(document)),
+        set(write, ID, "other.key", Some("false")),
+    );
+    success(&a);
+    success(&b);
+    assert_eq!(
+        moneta::graphql::cache::cached(cache, "metadata".into(), async { Ok(9) })
+            .await
+            .unwrap(),
+        7,
+        "metadata cleared the analysis cache"
+    );
+    let mut expected = before;
+    expected["expenses"][0]["metadata"] =
+        json!({"client": {"ids": [1, null], "open": true}, "other.key": false});
+    assert_eq!(snapshot(pool).await, expected, "only metadata may change");
+
+    assert!(query(client, GET, Some(other)).await.body["errors"].is_array());
+    assert!(set(other, ID, "client", None).await.body["errors"].is_array());
+    code(&set(read, ID, "client", None).await, "FORBIDDEN");
+    let found = query(client, GET, Some(read)).await;
+    success(&found);
+    let node = &found.body["data"]["expenses"]["get"];
+    assert_eq!(
+        serde_json::from_str::<Value>(node["client"].as_str().unwrap()).unwrap(),
+        expected["expenses"][0]["metadata"]["client"]
+    );
+    assert_eq!(node["second"], "false");
+
+    let nested = format!("{}0{}", "[".repeat(32), "]".repeat(32));
+    success(&set(write, ID, "other.key", Some(&nested)).await);
+    for too_deep in [
+        format!(r#"{{"items":{nested}}}"#),
+        format!("{}0{}", "[".repeat(127), "]".repeat(127)),
+    ] {
+        assert!(set(write, ID, "other.key", Some(&too_deep)).await.body["errors"].is_array());
+    }
+    let found = query(client, GET, Some(read)).await;
+    success(&found);
+    assert_eq!(found.body["data"]["expenses"]["get"]["second"], nested);
+
+    // The UTF-8 bytes and JSON quotes count, whitespace outside the value does not.
+    let limit = format!("\"{}\"", "é".repeat(8191));
+    success(&set(write, ID, "other.key", Some(&format!("  {limit} "))).await);
+    for invalid in ["not JSON".to_owned(), format!("\"{}x\"", "é".repeat(8191))] {
+        assert!(set(write, ID, "other.key", Some(&invalid)).await.body["errors"].is_array());
+    }
+    let found = query(client, GET, Some(read)).await;
+    success(&found);
+    assert_eq!(found.body["data"]["expenses"]["get"]["second"], limit);
+    success(&set(write, ID, "other.key", None).await);
+
+    let date = "2030-02-01T12:00:00Z";
+    let update = post(
+        client,
+        json!({
+            "query": "mutation($id: UUID!, $input: ExpenseInput!) { expenses { update(id: $id, expense: $input) { title } } }",
+            "variables": {"id": ID, "input": {
+                "title": "Shared purchase", "store": "REWE", "description": "", "comments": "",
+                "accrualStart": date, "accrualEnd": date, "isTemplate": false, "isUnchecked": false,
+                "isTaxRelevant": false, "isIncomplete": false, "isExtraordinary": false,
+                "receipts": [], "positions": [], "categories": [],
+                "transactions": [
+                    {"accountId": MY_ACCOUNT, "date": date, "amount": -300, "comments": "", "statement": ""},
+                    {"accountId": THEIR_ACCOUNT, "date": date, "amount": -200, "comments": "", "statement": ""}
+                ]
+            }}
+        }),
+        Some(&format!("Bearer {write}")),
+    ).await;
+    success(&update);
+    let shared = query(client, GET, Some(other)).await;
+    success(&shared);
+    assert_eq!(
+        shared.body["data"]["expenses"]["get"],
+        json!({"client": node["client"], "second": null})
+    );
+
+    success(&set(other, ID, "client", Some("42")).await);
+    success(&set(other, SOURCE, "other.key", Some("true")).await);
+    let merge = query(
+        client,
+        &format!(
+            r#"mutation {{ expenses {{ merge(into: "{ID}", from: ["{SOURCE}"]) {{ id }} }} }}"#
+        ),
+        Some(other),
+    )
+    .await;
+    success(&merge);
+    let merged = query(client, GET, Some(read)).await;
+    success(&merged);
+    assert_eq!(
+        merged.body["data"]["expenses"]["get"],
+        json!({"client": "42", "second": null})
+    );
+}
+
 #[tokio::test]
 async fn credentials_preserve_the_browser_and_owner_boundaries() {
     let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
@@ -173,7 +363,7 @@ async fn credentials_preserve_the_browser_and_owner_boundaries() {
         .unwrap();
     let (read_id, read) = create(&browser, " Ferret dummy ", "READ", None).await;
     let (write_id, write) = create(&browser, "Writer dummy", "WRITE", None).await;
-    let (_, other_token) = create(&other, "Bob dummy", "READ", None).await;
+    let (_, other_token) = create(&other, "Bob dummy", "WRITE", None).await;
     for variables in [
         json!({"name": " \t\n", "access": "READ", "expiry": null}),
         json!({"name": "Past", "access": "READ", "expiry": "2000-01-01T00:00:00Z"}),
@@ -428,6 +618,9 @@ async fn credentials_preserve_the_browser_and_owner_boundaries() {
     sql(&pool, "DROP TRIGGER api_key_test_updates ON api_keys").await;
     sql(&pool, "DROP FUNCTION api_key_test_count_update()").await;
     sql(&pool, "DROP TABLE api_key_test_updates").await;
+
+    expense_metadata(&machine, &pool, &read, &write, &other_token).await;
+    cli_keys(&url, &machine).await;
 
     let (expired_id, expired) = create(
         &browser,

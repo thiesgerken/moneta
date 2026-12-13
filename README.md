@@ -164,8 +164,9 @@ it. Migrations run on their own before every subcommand except `schema`.
 
 - **Password.** `moneta user --add <name>` creates a user and asks for a full name and a
   password of at least 8 characters; `--update <name>` asks for both again and replaces them.
-- **API keys** for scripts and agents: created under *API-Schlüssel* in the browser, read-only or
-  read-write, sent as `Authorization: Bearer mk_…` to the same GraphQL endpoint. An explicit
+- **API keys** for scripts and agents: created under *API-Schlüssel* in the browser or with
+  [`moneta api-key create`](docs/operations.md#cli), read-only or read-write, sent as
+  `Authorization: Bearer mk_…` to the same GraphQL endpoint. An explicit
   key always wins over any other credential, even when it is invalid. [API keys](docs/api.md)
   has examples and the rules.
 - **A login proxy** (Authelia, oauth2-proxy, traefik forward auth, …) can sign people in with a

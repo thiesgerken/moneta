@@ -84,6 +84,11 @@ fn main() {
 
         if let Some(sub_matches) = matches.subcommand_matches("user") {
             cli::user::handle(pool, sub_matches).await;
+        } else if let Some(sub_matches) = matches.subcommand_matches("api-key") {
+            if let Err(error) = cli::api_key::handle(pool, sub_matches).await {
+                eprintln!("Could not create API key: {error}");
+                std::process::exit(1);
+            }
         } else if let Some(sub_matches) = matches.subcommand_matches("account") {
             cli::account::handle(pool, sub_matches).await;
         } else if let Some(sub_matches) = matches.subcommand_matches("periodic") {

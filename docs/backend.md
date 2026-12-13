@@ -13,7 +13,7 @@ migrations/         diesel migrations. The schema, the rendered views and the an
                     functions all live here
 src/
   bin/moneta.rs     entry point: config loading and subcommand dispatch
-  cli/              user, account, periodic, export and import subcommands
+  cli/              user, api-key, account, periodic, export and import subcommands
   backup.rs         the document export writes and import reads, and the checks on it
   config.rs         the settings struct
   lib.rs            password hashing, connection pool, migration runner
@@ -129,8 +129,8 @@ them until `moneta user --update` sets a password.
 - **A new mutation has to invalidate the analysis cache.** `analysis.balances`, `history` and
   `overviews` are memoized in process for ten minutes (`graphql/cache.rs`); financial
   mutation fields set `context.wrote`, and the handler empties the cache once the request
-  is done. `users` and `apiKeys` deliberately do not: visit markers, credential management
-  and authentication/last-use writes do not change financial answers.
+  is done. `users`, `apiKeys` and `expenses.setMetadata` deliberately do not. The expense
+  branch marks writes per field because it handles both bookings and client data.
 
 ## Migrations and SQL
 
@@ -207,6 +207,7 @@ CI is strict: `clippy -D warnings` and `fmt --check` both fail the build, test c
 moneta serve                         # run the API
 moneta user --add|--update|--remove <name> | --list
 moneta user --renditier-token <name>   # paste renditier's API token on stdin; empty clears it
+moneta api-key create --user <name> --name <label> [--read-only] [--expires <timestamp>]
 moneta account --list x              # the flags take a dummy value, see below
 moneta account --sync <id1> <id2> [--invert x]
 moneta account --unsync <id>
@@ -222,7 +223,8 @@ they need a throwaway argument. Worth fixing, hasn't been.
 
 `export` and `import` live in `backup.rs`. The document mirrors the tables, one list per
 table, except that an expense travels as the aggregate (`Expense`, the shape the changelog
-stores) and the changelog's snapshots travel as the raw jsonb they are. Ids are kept, and
+stores), `expenseMetadata` maps expense ids to nonempty client data objects, and the
+changelog's snapshots travel as the raw jsonb they are. Ids are kept, and
 import only writes into an empty database, so they cannot collide. The rendered views need no
 rebuild afterwards: they are views. Per-row value rules are left to the CHECK constraints
 rather than restated in Rust; a violation names the constraint and rolls everything back.

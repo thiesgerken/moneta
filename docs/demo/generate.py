@@ -326,6 +326,7 @@ class Household:
             "categories": by_id(self.categories),
             "accounts": by_id(self.accounts),
             "expenses": by_id(self.expenses),
+            "expenseMetadata": {},
             "balances": by_id(self.balances),
             "periodicRules": by_id(self.periodic),
             "automationRules": by_id(self.automation),

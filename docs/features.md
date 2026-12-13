@@ -44,8 +44,9 @@ available the moment the first is written.
 
 ## API keys
 
-The API-Schlüssel page creates named credentials for Ferret and other machine clients;
-[api.md](api.md) shows how to use one.
+The API-Schlüssel page creates named credentials for Ferret and other machine clients.
+An operator can also [create one with `moneta api-key create`](operations.md#cli) for an
+existing user without signing in as them. [api.md](api.md) shows how to use a key.
 Choose **Nur lesen** for Ferret: it allows authenticated queries, not mutations. **Lesen
 und schreiben** also allows ordinary domain mutations, with exactly the browser user's
 existing ownership and visibility restrictions. Keys cannot manage credentials, log in/out,
@@ -116,6 +117,18 @@ transaction. A fraction is resolved to cents on the way: it is a share of *its o
 reference amount, and against the target's it would silently be a different sum. The accrual
 period is deliberately not extended, because a refund does not lengthen what a purchase was
 for and instalments do, so the edit modal opens straight afterwards.
+
+### Expense metadata for API clients
+
+`expenses.setMetadata(id, key, value)` writes one key without replacing other clients' keys.
+Send a JSON-encoded string (up to 16 KiB of compact UTF-8 JSON and 32 levels of nesting) or
+GraphQL `null` to remove the key. `Expense.metadata(key)` returns a JSON-encoded string or
+`null` for a missing key.
+Everyone who can see the expense shares the same data. API keys need write access to change it.
+
+Metadata survives ordinary edits and export/import. It does not change the booking, its
+changelog or the analysis. Rules do not copy template metadata. Merging keeps only the
+survivor's metadata, so clients may need to recheck the merged expense.
 
 ## Balances
 
