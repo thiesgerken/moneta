@@ -66,7 +66,7 @@ services:
       - "traefik.http.routers.moneta-frontend.entrypoints=web"
 
   postgres:
-    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
+    image: postgres:19-alpine@sha256:13bce259ad07db8cc889c7b393bcaef807dd1a3d0d858dfcbbd22d42ac12f357
     environment:
       - POSTGRES_USER=moneta
       - POSTGRES_PASSWORD=moneta
@@ -83,7 +83,7 @@ services:
       retries: 10
 
   traefik:
-    image: "traefik:v3.8@sha256:2726607832a1f9475c4b011547ccc27bba3d29bca70841696e46fd3f3cdaf267"
+    image: "traefik:v3.8@sha256:941d9c397e4e3a22376d0c7d188c441375f42ff6314330a67ab9ea5a21c32968"
     container_name: "traefik"
     command:
       - "--providers.docker=true"
