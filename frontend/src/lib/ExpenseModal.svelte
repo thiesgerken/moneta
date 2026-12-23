@@ -833,8 +833,10 @@
 					     rather than gone without one, since every amount passes through "48," while it is
 					     typed. -->
 					<div
-						class="order-last flex w-full md:justify-end xl:order-none xl:ml-auto xl:w-auto"
-						class:invisible={fixedAmountsTotal === undefined}
+						class="order-last flex w-full md:justify-end xl:order-none xl:ml-auto xl:w-auto {fixedAmountsTotal ===
+						undefined
+							? 'invisible'
+							: ''}"
 					>
 						<Button
 							color="alternative"
