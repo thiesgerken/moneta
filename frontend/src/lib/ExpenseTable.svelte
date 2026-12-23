@@ -85,6 +85,7 @@
 	import SortIcon from './SortIcon.svelte';
 	import { DESC, TableSort } from './table_sort.svelte';
 	import { debounced } from './debounce.svelte';
+	import ExpenseId from './ExpenseId.svelte';
 	import OptionFilter from './OptionFilter.svelte';
 	import FilterChips from './FilterChips.svelte';
 	import { toggleOption } from './filters';
@@ -1055,14 +1056,10 @@
 				</div>
 			{/each}
 			<!-- for naming this expense to somebody outside the app, an agent working on
-			     the books say; one click selects the whole UUID -->
+			     the books say; one click selects the whole UUID, the button copies it -->
 			<div class="py-2">
 				{@render fieldLabel('ID')}
-				<dd
-					class="mt-1 font-mono text-xs wrap-anywhere text-gray-600 select-all dark:text-gray-300"
-				>
-					{expense.id}
-				</dd>
+				<dd class="mt-1"><ExpenseId id={expense.id} /></dd>
 			</div>
 		</dl>
 
