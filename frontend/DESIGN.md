@@ -271,6 +271,11 @@ Code, comments and commit messages are English. Only what a reader sees is Germa
 - **A table of form controls carries `data-form`**, which drops the row padding (the inputs
   bring their own height) and the hover shading. Everything else about it — the grid, the
   header, the widths — is the same as a table you read.
+- **Below `md`, a form table with more fields than fit becomes blocks**: `data-form="blocks"`, one
+  block per row, with what identifies the row and its amount first and the remove button beside the
+  first field. The header is gone there, so every field has a label of its own (`cellLabel`), which
+  stays for screen readers from `md` on. It is one markup: the cells are placed with `max-md:`
+  classes. A table of two short fields, like the categories, fits a phone and stays a table.
 - **An account or a category is picked with `ColorSelect`**, never a native select: it shows the
   colour and is searched by typing into it. A filter's checkbox list (`OptionFilter`) gets a
   search field once it is longer than a glance.

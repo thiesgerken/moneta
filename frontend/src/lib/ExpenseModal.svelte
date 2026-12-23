@@ -592,6 +592,17 @@
 	};
 </script>
 
+<!-- What a column header says once is said at every field where the rows are blocks. From md on it
+     is still there for a screen reader, which reads a field without its column. -->
+{#snippet cellLabel(id: string, text: string)}
+	<label
+		for={id}
+		class="mb-1 block text-xs font-medium text-gray-500 md:sr-only dark:text-gray-400"
+	>
+		{text}
+	</label>
+{/snippet}
+
 {#snippet minus(onclick: () => void, disabled = false)}
 	<!-- Solid, because grey is what disabled looks like: a transparent or white button reads as
 	     one you cannot press, and next to its own 50%-opacity version there was nothing to tell
@@ -600,6 +611,7 @@
 		color="red"
 		size="xs"
 		class="p-1.5"
+		aria-label="Entfernen"
 		{disabled}
 		onclick={(e: MouseEvent) => {
 			e.stopPropagation();
@@ -681,10 +693,8 @@
 	bind:open
 	size="xl"
 >
-	<!-- *:min-w-0: a grid item is min-content wide by default, and the transaction and category
-	     tables inside this one are wider than a phone. Without it the whole form grew to their
-	     width and every field ran off the right of the screen; with it they scroll inside their
-	     own `overflow-x-auto` the way they were meant to. -->
+	<!-- *:min-w-0: a grid item is min-content wide by default, so a table wider than the dialog
+	     would widen the whole form with it and push every field off the right of the screen. -->
 	<form
 		id="expense-form"
 		onsubmit={handleSubmit}
@@ -809,8 +819,9 @@
 			     header that grows by the height of an input moves everything under it down as you
 			     click. The row is as tall as its tallest state from the start. -->
 			<div class="mb-2 flex min-h-[38px] flex-wrap items-center justify-between gap-2">
-				<div class="flex items-center gap-2">
-					<Label class="block">Transaktionen</Label>
+				<!-- the heading on a line of its own on a phone, where the three buttons fill one -->
+				<div class="flex flex-wrap items-center gap-2">
+					<Label class="block max-sm:w-full">Transaktionen</Label>
 					{@render add('Transaktion', addTransaction, '')}
 					{@render shortcut(
 						'Teilen',
@@ -872,7 +883,7 @@
 				{/if}
 			</div>
 			<div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-				<table data-form class="w-full text-left text-sm">
+				<table data-form="blocks" class="w-full text-left text-sm">
 					<thead class="bg-gray-50 dark:bg-gray-700">
 						<tr>
 							<!-- Two dates a day or two apart and neither of them labelled is a column
@@ -891,20 +902,24 @@
 						{#each transactions as tx, i (i)}
 							{@const share = tx.isRelative ? shareInCents(tx) : undefined}
 							<tr>
-								<td class="px-2">
+								<td class="px-2 max-md:order-4">
+									{@render cellLabel(`transaction-${i}-date`, 'Wertstellung')}
 									<!-- No calendar button in here: it is positioned over the right of the input
 										     rather than beside it, so in a 128px column it sat on top of the year
 										     and "05.08.2026" read as "05.08.202". The field still opens on click.
 										     The pickers with room for it keep theirs. -->
 									<DateField
+										id="transaction-{i}-date"
 										bind:value={tx.date}
 										placeholder="wie Leistung"
 										btnClass="hidden"
 										inputClass="px-2"
 									/>
 								</td>
-								<td class="px-2">
+								<td class="px-2 max-md:order-5 max-md:col-span-2">
+									{@render cellLabel(`transaction-${i}-booking-date`, 'Buchung')}
 									<DateField
+										id="transaction-{i}-booking-date"
 										bind:value={tx.bookingDate}
 										placeholder="—"
 										btnClass="hidden"
@@ -912,8 +927,10 @@
 										clearable
 									/>
 								</td>
-								<td class="px-2">
+								<td class="px-2 max-md:order-1 max-md:col-span-2">
+									{@render cellLabel(`transaction-${i}-account`, 'Konto')}
 									<ColorSelect
+										id="transaction-{i}-account"
 										options={accountOptions}
 										bind:value={tx.accountId}
 										error={transactionErrors[i]?.accountId}
@@ -921,7 +938,8 @@
 										empty="Keine offenen Konten"
 									/>
 								</td>
-								<td class="px-2">
+								<td class="px-2 max-md:order-3 max-md:col-span-3">
+									{@render cellLabel(`transaction-${i}-amount`, 'Betrag')}
 									<!-- The unit is the switch. A column of its own for a checkbox called
 									     "Relativ" cost more width than the amount it qualified, and said
 									     nothing about what the number in the next cell then meant. -->
@@ -933,9 +951,19 @@
 										)}"
 									>
 										{#if tx.isRelative}
-											<Input placeholder="" bind:value={tx.percentage} class="pr-8" />
+											<Input
+												id="transaction-{i}-amount"
+												placeholder=""
+												bind:value={tx.percentage}
+												class="pr-8"
+											/>
 										{:else}
-											<Input placeholder="" bind:value={tx.amount} class="pr-8" />
+											<Input
+												id="transaction-{i}-amount"
+												placeholder=""
+												bind:value={tx.amount}
+												class="pr-8"
+											/>
 										{/if}
 										<button
 											type="button"
@@ -954,18 +982,22 @@
 										</div>
 									{/if}
 								</td>
-								<td class="px-2">
+								<td class="px-2 max-md:order-6 max-md:col-span-3">
+									{@render cellLabel(`transaction-${i}-statement`, 'Transaktionstext')}
 									<!-- The bank's own text, and the tallest thing in the dialog when it was
 									     given five rows by default. It is machine-written and hardly ever
 									     edited, so it starts as one line and grows if you go into it. -->
 									<Textarea
+										id="transaction-{i}-statement"
 										placeholder=""
 										bind:value={tx.statement}
 										class="field-sizing-content max-h-32 w-full font-mono text-xs"
 										rows={1}
 									/>
 								</td>
-								<td class="px-2">
+								<td
+									class="px-2 max-md:order-2 max-md:flex max-md:h-13.5 max-md:items-center max-md:self-end"
+								>
 									{@render minus(() => removeTransaction(i), transactions.length === 1)}
 								</td>
 							</tr>
@@ -1077,7 +1109,7 @@
 <Modal title="Positionen" bind:open={showPositions} size="lg">
 	{#if positions.length > 0}
 		<div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-			<table data-form class="w-full text-left text-sm">
+			<table data-form="blocks" class="w-full text-left text-sm">
 				<thead class="bg-gray-50 dark:bg-gray-700">
 					<tr>
 						<th class="px-2" scope="col">Titel</th>
@@ -1091,14 +1123,26 @@
 				<tbody class="divide-y">
 					{#each positions as pos, i (i)}
 						<tr>
-							<td class="px-2">
+							<td class="px-2 max-md:order-1 max-md:col-span-2">
+								{@render cellLabel(`position-${i}-title`, 'Titel')}
 								<div class={ring(positionErrors[i]?.title)}>
-									<Input type="text" placeholder="Titel" bind:value={pos.title} class="w-full" />
+									<Input
+										id="position-{i}-title"
+										placeholder="Titel"
+										bind:value={pos.title}
+										class="w-full"
+									/>
 								</div>
 							</td>
-							<td class="px-2">
+							<td class="px-2 max-md:order-3 max-md:col-span-3">
+								{@render cellLabel(`position-${i}-amount`, 'Betrag')}
 								<div class="relative {ring(positionErrors[i]?.totalAmount)}">
-									<Input placeholder="" bind:value={pos.totalAmount} class="w-full pr-6" />
+									<Input
+										id="position-{i}-amount"
+										placeholder=""
+										bind:value={pos.totalAmount}
+										class="w-full pr-6"
+									/>
 									<span
 										class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-gray-500"
 									>
@@ -1106,23 +1150,34 @@
 									</span>
 								</div>
 							</td>
-							<td class="px-2">
+							<td class="px-2 max-md:order-4">
+								{@render cellLabel(`position-${i}-quantity`, 'Menge')}
 								<div class={ring(positionErrors[i]?.quantity)}>
-									<Input placeholder="" bind:value={pos.quantity} class="w-full" />
+									<Input
+										id="position-{i}-quantity"
+										placeholder=""
+										bind:value={pos.quantity}
+										class="w-full"
+									/>
 								</div>
 							</td>
-							<td class="px-2">
-								<Input type="text" placeholder="" bind:value={pos.unit} class="w-full" />
+							<td class="px-2 max-md:order-5 max-md:col-span-2">
+								{@render cellLabel(`position-${i}-unit`, 'Einheit')}
+								<Input id="position-{i}-unit" placeholder="" bind:value={pos.unit} class="w-full" />
 							</td>
-							<td class="px-2">
+							<td class="px-2 max-md:order-6 max-md:col-span-3">
+								{@render cellLabel(`position-${i}-comments`, 'Kommentare')}
 								<Textarea
+									id="position-{i}-comments"
 									placeholder="Kommentare"
 									bind:value={pos.comments}
 									class="field-sizing-content max-h-32 w-full"
 									rows={1}
 								/>
 							</td>
-							<td class="px-2">
+							<td
+								class="px-2 max-md:order-2 max-md:flex max-md:h-13.5 max-md:items-center max-md:self-end"
+							>
 								{@render minus(() => removePosition(i))}
 							</td>
 						</tr>
