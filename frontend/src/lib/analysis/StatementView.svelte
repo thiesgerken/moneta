@@ -19,6 +19,7 @@
 	import { shortDate } from './dates';
 	import ColorSelect from '#lib/ColorSelect.svelte';
 	import QueryError from '#lib/QueryError.svelte';
+	import { formatAccount } from '#lib/expense_utils.ts';
 	import { balanceColor, euro, restingAmountColor, signedEuro } from '#lib/money.ts';
 
 	const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -30,6 +31,15 @@
 					id
 					name
 					color
+					owner {
+						name
+						firstName
+					}
+				}
+			}
+			users {
+				me {
+					name
 				}
 			}
 		}
@@ -129,7 +139,11 @@
 			<ColorSelect
 				id="statement-account"
 				bind:value={statementState.accountId}
-				options={accounts.map((a) => ({ value: a.id, name: a.name, color: a.color }))}
+				options={accounts.map((a) => ({
+					value: a.id,
+					name: formatAccount(a, $accountStore.data?.users.me?.name),
+					color: a.color
+				}))}
 				placeholder="Konto"
 			/>
 		</div>

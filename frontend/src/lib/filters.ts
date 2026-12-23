@@ -17,6 +17,6 @@ export const SEARCHABLE_FROM = 8;
 /// The options whose name contains what was typed, in the order they came. Anywhere in the name
 /// rather than at its start: somebody else's account reads "Krösus / Girokonto".
 export const matchingOptions = <T extends { name: string }>(options: T[], query: string): T[] => {
-	const needle = query.trim().toLocaleLowerCase('de');
-	return options.filter((option) => option.name.toLocaleLowerCase('de').includes(needle));
+	const needle = query.trim().toLowerCase();
+	return options.filter((option) => option.name.toLowerCase().includes(needle));
 };

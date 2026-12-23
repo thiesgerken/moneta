@@ -859,14 +859,13 @@
 									/>
 								</td>
 								<td class="px-2">
-									<div class={ring(transactionErrors[i]?.accountId)}>
-										<ColorSelect
-											options={accountOptions}
-											bind:value={tx.accountId}
-											placeholder="Konto"
-											empty="Keine offenen Konten"
-										/>
-									</div>
+									<ColorSelect
+										options={accountOptions}
+										bind:value={tx.accountId}
+										error={transactionErrors[i]?.accountId}
+										placeholder="Konto"
+										empty="Keine offenen Konten"
+									/>
 								</td>
 								<td class="px-2">
 									<!-- The unit is the switch. A column of its own for a checkbox called
@@ -953,19 +952,18 @@
 						{#each expenseCategories as cat, i (i)}
 							<tr>
 								<td class="px-2">
-									<div class={ring(categoryErrors[i]?.categoryId)}>
-										<!-- a category another row already uses is not offered again, but the one
-										     this row holds stays in its own list -->
-										<ColorSelect
-											options={categoryOptions.filter(
-												(option) =>
-													option.value === cat.categoryId ||
-													!expenseCategories.some((other) => other.categoryId === option.value)
-											)}
-											bind:value={cat.categoryId}
-											placeholder="Kategorie"
-										/>
-									</div>
+									<!-- a category another row already uses is not offered again, but the one
+									     this row holds stays in its own list -->
+									<ColorSelect
+										options={categoryOptions.filter(
+											(option) =>
+												option.value === cat.categoryId ||
+												!expenseCategories.some((other) => other.categoryId === option.value)
+										)}
+										bind:value={cat.categoryId}
+										error={categoryErrors[i]?.categoryId}
+										placeholder="Kategorie"
+									/>
 								</td>
 								<td class="px-2">
 									<div class={ring(categoryErrors[i]?.weight)}>

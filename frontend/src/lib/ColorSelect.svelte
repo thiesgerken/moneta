@@ -41,16 +41,21 @@
 	const selected = $derived(options.find((option) => option.value === value));
 	const matches = $derived(matchingOptions(options, query));
 
-	/// Every opening starts from the whole list with the current choice marked, so that Enter
-	/// straight away changes nothing -- unless typing is what opened it.
-	function beforeToggle(event: ToggleEvent) {
-		if (event.newState === 'closed') query = '';
-		else if (!query) active = options.findIndex((option) => option.value === value);
-	}
-
-	async function revealActive() {
+	async function mark(index: number) {
+		active = index;
 		await tick();
 		document.getElementById(`${uid}-${active}`)?.scrollIntoView({ block: 'nearest' });
+	}
+
+	/// A search marks its first match. Without one the current choice is marked, so that Enter
+	/// changes nothing.
+	function markStart() {
+		void mark(query.trim() ? 0 : options.findIndex((option) => option.value === value));
+	}
+
+	function beforeToggle(event: ToggleEvent) {
+		if (event.newState === 'open') markStart();
+		else query = '';
 	}
 
 	function pick(option: Option) {
@@ -62,8 +67,8 @@
 		// Closed, the field holds the chosen name, and typing into it starts a search rather than
 		// editing that name: only what was just typed counts.
 		query = isOpen ? event.currentTarget.value : ((event as Event as InputEvent).data ?? '');
-		active = 0;
 		isOpen = true;
+		markStart();
 	}
 
 	function keydown(event: KeyboardEvent) {
@@ -74,8 +79,7 @@
 				return;
 			}
 			const step = event.key === 'ArrowDown' ? 1 : -1;
-			active = Math.min(Math.max(active + step, 0), matches.length - 1);
-			void revealActive();
+			void mark(Math.min(Math.max(active + step, 0), matches.length - 1));
 		} else if (event.key === 'Enter') {
 			// the picker sits in a form, and picking from a list must not submit it
 			event.preventDefault();
@@ -102,7 +106,7 @@
 	list is open the current choice stands in as the placeholder, so there is nothing to delete
 	before typing. The field and each row carry the dot the lists draw in front of the name.
 -->
-<div class="relative">
+<div class="relative rounded-lg {error ? 'ring-2 ring-red-500' : ''}">
 	{#if selected?.color}
 		<span
 			class="pointer-events-none absolute top-1/2 left-2.5 h-2 w-2 -translate-y-1/2 rounded-full"
@@ -112,7 +116,9 @@
 	<ChevronDownOutline
 		class="pointer-events-none absolute top-1/2 right-2.5 h-3 w-3 -translate-y-1/2 opacity-60"
 	/>
-	<!-- the element right before the Dropdown, which hangs itself off its previous sibling -->
+	<!-- The element right before the Dropdown, which hangs itself off its previous sibling and
+	     toggles on every press there. In an open field a press moves the caret, so it is stopped
+	     on its way down, before the Dropdown's own listener on this element. -->
 	<input
 		{id}
 		type="text"
@@ -126,12 +132,15 @@
 		placeholder={selected?.name ?? placeholder}
 		oninput={input}
 		onkeydown={keydown}
-		class="focus:border-primary-500 focus:ring-primary-500 block w-full cursor-pointer truncate rounded-lg border bg-gray-50 py-2 pr-7 text-sm placeholder:text-gray-400 dark:bg-gray-700 dark:placeholder:text-gray-500 {error
-			? 'border-red-600'
-			: 'border-gray-300 dark:border-gray-600'} {selected?.color ? 'pl-6.5' : 'pl-2.5'}"
+		onmousedowncapture={(event) => isOpen && event.stopPropagation()}
+		class="focus:border-primary-500 focus:ring-primary-500 block w-full cursor-pointer truncate rounded-lg border border-gray-300 bg-gray-50 py-2.5 pr-7 text-sm dark:border-gray-600 dark:bg-gray-700 {selected?.color
+			? 'pl-6.5'
+			: 'pl-2.5'}"
 	/>
 	<!-- tabindex because a browser puts whatever scrolls into the tab order by itself, and Tab from
-	     the field would stop on the list before it reached the next field -->
+	     the field would stop on the list before it reached the next field. A press anywhere in the
+	     list leaves the focus in the field, where the keys are handled: with the focus on the list,
+	     Escape would close the dialog around it. -->
 	<Dropdown
 		bind:isOpen
 		id={listId}
@@ -140,20 +149,20 @@
 		placement="bottom-start"
 		triggerDelay={0}
 		class="max-h-72 w-72 divide-y-0 overflow-y-auto p-1 text-sm text-gray-700 dark:text-gray-200"
+		onmousedown={(event: MouseEvent) => event.preventDefault()}
 		onbeforetoggle={beforeToggle}
-		ontoggle={(event) => event.newState === 'open' && void revealActive()}
 	>
 		{#each matches as option, i (option.value)}
-			<!-- Out of the tab order, and the press does not take the focus: the arrow keys move
-			     through the list from the field, and Tab goes on to the next one. -->
+			<!-- Out of the tab order: the arrow keys move through the list from the field, and Tab goes
+			     on to the next one. `mousemove` because `mouseenter` also fires when the rows move
+			     under a pointer at rest, which would take the mark away from the keyboard. -->
 			<button
 				type="button"
 				id="{uid}-{i}"
 				role="option"
 				aria-selected={option.value === value}
 				tabindex="-1"
-				onmousedown={(event) => event.preventDefault()}
-				onmouseenter={() => (active = i)}
+				onmousemove={() => (active = i)}
 				onclick={() => pick(option)}
 				class="flex w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left {i ===
 				active
