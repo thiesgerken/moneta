@@ -87,7 +87,8 @@ books. The analysis pages show an expense in `ExpenseDetailModal` instead, which
 
 Creating and editing happen in a modal too. A transaction takes either an amount or a fraction
 of the expense's reference amount, which is how a shared purchase is entered without doing the
-division by hand.
+division by hand. Beside the reference amount stands the sum of the fixed amounts, and a click
+takes it over.
 
 **An open row is the selection.** *Bearbeiten* and *Duplizieren* want exactly one; *Bestätigen*,
 *Löschen*, *Einsortieren* and *Zusammenführen* act on all of them, and the last three confirm
