@@ -37,6 +37,7 @@
 		actionGroup,
 		dangerText
 	} from './table_styles';
+	import { euro } from './money';
 	import QueryError from './QueryError.svelte';
 	import SortIcon from './SortIcon.svelte';
 	import { ASC, TableSort } from './table_sort.svelte';
@@ -321,7 +322,7 @@
 						{category.parent?.name || '-'}
 					</TableBodyCell>
 					<TableBodyCell class="hidden px-4 py-3 md:table-cell">
-						{category.monthlyLimit ? (category.monthlyLimit / 100).toFixed(2) + '€' : '-'}
+						{category.monthlyLimit ? euro(category.monthlyLimit) : '-'}
 					</TableBodyCell>
 				</TableBodyRow>
 				{#if expandedRows.includes(category.id)}
@@ -358,9 +359,7 @@
 								</div>
 								<div>
 									<b>Monatliches Limit:</b>
-									{category.monthlyLimit
-										? (category.monthlyLimit / 100).toFixed(2) + '€'
-										: 'Kein Limit'}
+									{category.monthlyLimit ? euro(category.monthlyLimit) : 'Kein Limit'}
 								</div>
 
 								<ButtonGroup class="w-fit {actionGroup}">

@@ -26,7 +26,7 @@ src/lib/
   ExpenseDetailModal.svelte + ExpenseChangelog.svelte + ChangeList.svelte
   Chart.svelte              the apexcharts wrapper
   navigation.ts             navbar entries and page titles
-  money.ts  filters.ts  table_sort.svelte.ts  table_styles.ts
+  money.ts  decimals.ts  filters.ts  table_sort.svelte.ts  table_styles.ts
   analysis/                 the seven tabs and their shared state
 ```
 
@@ -113,7 +113,7 @@ the `$houdini` types are stale or missing and you will chase type errors that ar
 codegen gets into a bad state, `rm -rf .houdini .svelte-kit` and rebuild.
 
 `npm test` is vitest over the plain modules under `src/lib` — the pure ones (`money.ts`,
-`filters.ts`, `expense_utils.ts`, `table_sort`, `regex_highlight`), where the logic is worth
+`decimals.ts`, `filters.ts`, `expense_utils.ts`, `table_sort`, `regex_highlight`), where the logic is worth
 pinning down and no browser is needed. It has a `vitest.config.ts` of its own so it loads
 neither houdini's plugin, whose watcher held every run open for ten seconds after the last
 assertion, nor anything else the app needs only in order to build. **There are no component or

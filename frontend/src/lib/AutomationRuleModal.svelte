@@ -9,6 +9,7 @@
 	import RegexInput from './RegexInput.svelte';
 	import { describeAccrual, formatAccrualPeriod } from './expense_utils';
 	import { shortDate } from './analysis/dates';
+	import { formatCents, parseCents } from './decimals';
 	import { amountColor } from './money';
 
 	interface Props {
@@ -33,16 +34,14 @@
 	let priority = $derived((rule?.priority ?? 1).toString());
 	let regexTime = $derived(rule?.regexTime || '');
 	let regexStatement = $derived(rule?.regexStatement || '');
-	let filterAmount = $derived(
-		rule?.filterAmount != null ? (rule.filterAmount / 100).toFixed(2) : ''
-	);
+	let filterAmount = $derived(rule?.filterAmount != null ? formatCents(rule.filterAmount) : '');
 	let filterAccountId = $derived(rule?.filterAccountId || '');
 	let templateId = $derived(rule?.template?.id || '');
 
 	const titleError = $derived(!title.trim());
 	const templateError = $derived(!templateId);
 	const priorityError = $derived(isNaN(Number(priority)));
-	const amountError = $derived(!!filterAmount && isNaN(Number(filterAmount)));
+	const amountError = $derived(!!filterAmount && isNaN(parseCents(filterAmount)));
 
 	// a rule with no filters at all matches every delivered transaction, which is almost
 	// certainly a mistake rather than an intent
@@ -113,7 +112,7 @@
 			priority: Number(priority),
 			regexTime: regexTime.trim() || null,
 			regexStatement: regexStatement.trim() || null,
-			filterAmount: filterAmount ? Math.round(Number(filterAmount) * 100) : null,
+			filterAmount: filterAmount ? parseCents(filterAmount) : null,
 			filterAccountId: filterAccountId || null
 		};
 
@@ -195,7 +194,7 @@
 					bind:value={filterAmount}
 					placeholder="beliebig"
 					color={amountError ? 'red' : undefined}
-					class="pr-6 {amountError || !filterAmount ? '' : amountColor(Number(filterAmount))}"
+					class="pr-6 {amountError || !filterAmount ? '' : amountColor(parseCents(filterAmount))}"
 				/>
 				<span class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-gray-500">
 					€

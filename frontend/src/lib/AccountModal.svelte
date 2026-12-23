@@ -2,6 +2,7 @@
 	import { Modal, Label, Input, Textarea, Button, Select } from 'flowbite-svelte';
 	import ColorPicker from 'svelte-awesome-color-picker';
 	import DateField from './DateField.svelte';
+	import { formatPercent, parseDecimal } from './decimals';
 
 	import { graphql } from '$houdini';
 	import type { AccountInput } from '$houdini/graphql/inputs';
@@ -69,7 +70,7 @@
 	let opened = $derived(account?.opened ? new Date(account.opened) : new Date());
 	let closed = $derived(account?.closed ? new Date(account.closed) : undefined);
 	let ownershipFraction = $derived(
-		account?.ownershipFraction ? (account.ownershipFraction * 100).toFixed(0) : '100'
+		account?.ownershipFraction ? formatPercent(account.ownershipFraction) : '100'
 	);
 	let renditierAccountId = $derived(
 		account?.renditierAccountId === null || account?.renditierAccountId === undefined
@@ -89,10 +90,7 @@
 	const openedError = $derived(!opened);
 	const closedError = $derived(false);
 	const ownershipFractionError = $derived(
-		!ownershipFraction ||
-			isNaN(Number(ownershipFraction)) ||
-			Number(ownershipFraction) < 0 ||
-			Number(ownershipFraction) > 100
+		!(parseDecimal(ownershipFraction) >= 0 && parseDecimal(ownershipFraction) <= 100)
 	);
 	const synchronizationError = $derived(false);
 
@@ -178,7 +176,7 @@
 			risk,
 			opened,
 			closed,
-			ownershipFraction: Number(ownershipFraction) / 100,
+			ownershipFraction: parseDecimal(ownershipFraction) / 100,
 			renditierAccountId: renditierAccountId.trim() ? Number(renditierAccountId) : null
 		};
 
@@ -295,10 +293,7 @@
 						id="ownershipFraction"
 						placeholder=""
 						bind:value={ownershipFraction}
-						step="1"
-						min="0"
-						max="100"
-						class="no-spinner pr-6"
+						class="pr-6"
 						color={ownershipFractionError ? 'red' : undefined}
 						required
 					/>
@@ -368,15 +363,3 @@
 		</div>
 	</form>
 </Modal>
-
-<style>
-	:global(.no-spinner::-webkit-outer-spin-button),
-	:global(.no-spinner::-webkit-inner-spin-button) {
-		-webkit-appearance: none;
-		margin: 0;
-	}
-	:global(.no-spinner) {
-		-moz-appearance: textfield;
-		appearance: textfield;
-	}
-</style>

@@ -4,6 +4,7 @@
 
 	import { graphql } from '$houdini';
 	import type { CategoryInput } from '$houdini/graphql/inputs';
+	import { formatCents, parseCents } from './decimals';
 	import ColorSelect from './ColorSelect.svelte';
 	import { EditOutline, PlusOutline } from 'flowbite-svelte-icons';
 
@@ -34,15 +35,13 @@
 	let color = $derived(category?.color || '');
 	let parentId = $derived(category?.parent?.id.toString() || '');
 	let monthlyLimit: string | undefined = $derived(
-		category?.monthlyLimit ? (category.monthlyLimit / 100).toFixed(2) : undefined
+		category?.monthlyLimit ? formatCents(category.monthlyLimit) : undefined
 	);
 
 	const nameError = $derived(!name.trim());
 	const descriptionError = $derived(false);
 	const colorError = $derived(false);
-	const monthlyLimitError = $derived(
-		monthlyLimit !== undefined && (isNaN(Number(monthlyLimit)) || Number(monthlyLimit) < 0)
-	);
+	const monthlyLimitError = $derived(!!monthlyLimit && !(parseCents(monthlyLimit) >= 0));
 
 	const formHasErrors = $derived(
 		!!(nameError || descriptionError || colorError || monthlyLimitError)
@@ -74,7 +73,7 @@
 			description: description.trim(),
 			color: color.trim() || null,
 			parentId: parentId || null,
-			monthlyLimit: monthlyLimit ? Math.round(Number(monthlyLimit) * 100) : null
+			monthlyLimit: monthlyLimit ? parseCents(monthlyLimit) : null
 		};
 
 		console.log('category', category);
@@ -138,8 +137,7 @@
 						id="monthlyLimit"
 						placeholder=""
 						bind:value={monthlyLimit}
-						step="0.01"
-						class="no-spinner pr-6"
+						class="pr-6"
 						color={monthlyLimitError ? 'red' : undefined}
 					/>
 					<span class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-gray-500">
@@ -177,15 +175,3 @@
 		</div>
 	</form>
 </Modal>
-
-<style>
-	:global(.no-spinner::-webkit-outer-spin-button),
-	:global(.no-spinner::-webkit-inner-spin-button) {
-		-webkit-appearance: none;
-		margin: 0;
-	}
-	:global(.no-spinner) {
-		-moz-appearance: textfield;
-		appearance: textfield;
-	}
-</style>

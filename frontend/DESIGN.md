@@ -151,6 +151,12 @@ Every screen has a dark variant. There is no theme toggle: `dark:` follows the s
 - Money is formatted with `toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })`.
   Whole euros only where the figure is a headline rather than a number to check.
 - Money is integer cents everywhere it travels; only the formatter divides by 100.
+- **A field for a decimal number takes a comma**, through `decimals.ts`: `parseCents()` and
+  `formatCents()` for amounts, `parseDecimal()` and `formatDecimal()` for weights and quantities,
+  `formatPercent()` for shares. It shows `1234,56` without a thousands separator, which would be
+  in the way of editing, and also takes `1.234,56`. `48.96` is an error rather than a guess,
+  because `1.234` is a valid thousand. Such a field is never `type="number"`: that one follows the
+  browser's language instead of the app's and hides what was typed when it is invalid.
 
 ## Language
 

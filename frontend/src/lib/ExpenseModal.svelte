@@ -15,7 +15,8 @@
 	import DateField from './DateField.svelte';
 	import { today } from './analysis/dates';
 	import ColorSelect from './ColorSelect.svelte';
-	import { amountColor, signedEuro } from './money';
+	import { formatCents, formatDecimal, formatPercent, parseCents, parseDecimal } from './decimals';
+	import { amountColor, euro, signedEuro } from './money';
 	import {
 		CircleMinusOutline,
 		ArrowsRepeatOutline,
@@ -119,7 +120,7 @@
 	let isTaxRelevant = $derived(expense?.isTaxRelevant || false);
 	let isIncomplete = $derived(expense?.isIncomplete || false);
 	let referenceAmount: string | undefined = $derived(
-		expense?.referenceAmount != null ? (expense.referenceAmount / 100).toFixed(2) : undefined
+		expense?.referenceAmount != null ? formatCents(expense.referenceAmount) : undefined
 	);
 	// An expense typed in by hand is nearly always one that just happened, and the first
 	// transaction with no date of its own takes this one, so filling it fills the row below as
@@ -178,7 +179,7 @@
 		isRange = !!expense && expense.accrualStart.getTime() !== expense.accrualEnd.getTime();
 		expenseCategories = expense?.categories.map((cat) => ({
 			categoryId: cat.category.id,
-			weight: cat.weight.toString()
+			weight: formatDecimal(cat.weight)
 		})) || [{ categoryId: '', weight: '1' }];
 		transactions = expense?.transactions.map((tx) => ({
 			date: tx.date ? new Date(tx.date) : undefined,
@@ -187,16 +188,16 @@
 			// anything that sorts by what a rule matched.
 			bookingDate: duplicate || !tx.bookingDate ? undefined : new Date(tx.bookingDate),
 			accountId: tx.account.id.toString(),
-			amount: tx.amount !== null ? (tx.amount / 100).toFixed(2) : '',
+			amount: tx.amount !== null ? formatCents(tx.amount) : '',
 			statement: duplicate ? '' : tx.statement || '',
 			isRelative: tx.fraction !== null,
-			percentage: tx.fraction !== null ? (100 * tx.fraction).toString() : ''
+			percentage: tx.fraction !== null ? formatPercent(tx.fraction) : ''
 		})) || [emptyTransaction()];
 		positions =
 			expense?.positions.map((pos) => ({
 				title: pos.title,
-				totalAmount: pos.amount !== null ? (pos.amount / 100).toString() : '',
-				quantity: pos.quantity?.toString() || '',
+				totalAmount: pos.amount !== null ? formatCents(pos.amount) : '',
+				quantity: pos.quantity !== null ? formatDecimal(pos.quantity) : '',
 				unit: pos.unit || '',
 				comments: pos.comments || ''
 			})) || [];
@@ -209,7 +210,7 @@
 	let showReceipts = $state(false);
 
 	const positionsTotal = $derived(
-		positions.reduce((sum, pos) => sum + (Number(pos.totalAmount) || 0), 0)
+		positions.reduce((sum, pos) => sum + (parseCents(pos.totalAmount) || 0), 0)
 	);
 
 	function addReceipt() {
@@ -284,8 +285,8 @@
 	/// percentage. A negative share of a negative amount comes out positive, which is what makes
 	/// this the money coming back.
 	function addShare(percentage: string, accountId: string) {
-		if (!Number(referenceAmount)) {
-			const fixed = transactions.filter((t) => !t.isRelative && Number(t.amount));
+		if (!parseCents(referenceAmount)) {
+			const fixed = transactions.filter((t) => !t.isRelative && parseCents(t.amount));
 			if (fixed.length === 1) {
 				referenceAmount = fixed[0].amount;
 				fixed[0].percentage = '100';
@@ -304,6 +305,15 @@
 		}
 	}
 
+	/// What a percentage of the reference amount comes to, as long as both are there and valid.
+	function shareInCents(tx: TransactionRow): number | undefined {
+		const reference = parseCents(referenceAmount);
+		const percentage = parseDecimal(tx.percentage);
+		if (!reference || isNaN(percentage)) return undefined;
+
+		return Math.round((percentage * reference) / 100);
+	}
+
 	/// Switching a transaction between a fixed amount and a share of the reference amount keeps
 	/// what it is worth. Without this the number stayed where it was and silently meant something
 	/// else: -16.49 € became -16.49 % of the reference amount, which is nobody's intention.
@@ -320,8 +330,10 @@
 			// booking. It is what makes the reference amount worth having: left as a fixed
 			// -179, it would sit there unchanged while every share beside it moved, and the
 			// expense would stop adding up the moment the reference was corrected.
-			if (!Number(referenceAmount)) {
-				const fixed = transactions.filter((t, j) => j !== i && !t.isRelative && Number(t.amount));
+			if (!parseCents(referenceAmount)) {
+				const fixed = transactions.filter(
+					(t, j) => j !== i && !t.isRelative && parseCents(t.amount)
+				);
 				if (fixed.length === 1) {
 					referenceAmount = fixed[0].amount;
 					fixed[0].percentage = '100';
@@ -332,19 +344,18 @@
 			// Failing that, this transaction's own amount is the only figure in the dialog that
 			// the share could be a share of, and switching the one transaction there is to % is
 			// how a split starts as often as not. It comes out at 100%, which is what it is.
-			if (!Number(referenceAmount) && Number(tx.amount)) {
+			const amount = parseCents(tx.amount);
+			if (!parseCents(referenceAmount) && amount) {
 				referenceAmount = tx.amount;
 			}
 
-			const reference = Number(referenceAmount);
-			if (reference && Number(tx.amount)) {
-				tx.percentage = String(Math.round((Number(tx.amount) / reference) * 10000) / 100);
+			const reference = parseCents(referenceAmount);
+			if (reference && amount) {
+				tx.percentage = formatDecimal(Math.round((amount / reference) * 10000) / 100);
 			}
 		} else {
-			const reference = Number(referenceAmount);
-			if (reference && tx.percentage !== '' && !isNaN(Number(tx.percentage))) {
-				tx.amount = ((Number(tx.percentage) / 100) * reference).toFixed(2);
-			}
+			const share = shareInCents(tx);
+			if (share !== undefined) tx.amount = formatCents(share);
 		}
 
 		tx.isRelative = !tx.isRelative;
@@ -427,8 +438,7 @@
 			// a weight is a share of the expense, so any positive number is one -- the same
 			// bound the column carries. A floor of 1 also refused to save the imported
 			// expenses, whose shares the importer writes below it.
-			if (cat.weight && (isNaN(Number(cat.weight)) || Number(cat.weight) <= 0))
-				errors.weight = true;
+			if (cat.weight && !(parseDecimal(cat.weight) > 0)) errors.weight = true;
 			return errors;
 		});
 	});
@@ -442,9 +452,9 @@
 			} = {};
 			if (!tx.accountId) errors.accountId = true;
 			if (tx.isRelative) {
-				if (tx.percentage === '' || isNaN(Number(tx.percentage))) errors.percentage = true;
+				if (isNaN(parseDecimal(tx.percentage))) errors.percentage = true;
 			} else {
-				if (tx.amount === '' || isNaN(Number(tx.amount))) errors.amount = true;
+				if (isNaN(parseCents(tx.amount))) errors.amount = true;
 			}
 			return errors;
 		});
@@ -461,8 +471,8 @@
 				quantity?: boolean;
 			} = {};
 			if (!pos.title) errors.title = true;
-			if (pos.totalAmount && isNaN(Number(pos.totalAmount))) errors.totalAmount = true;
-			if (pos.quantity && isNaN(Number(pos.quantity))) errors.quantity = true;
+			if (pos.totalAmount && isNaN(parseCents(pos.totalAmount))) errors.totalAmount = true;
+			if (pos.quantity && isNaN(parseDecimal(pos.quantity))) errors.quantity = true;
 			return errors;
 		});
 	});
@@ -517,7 +527,7 @@
 			isTaxRelevant,
 			isIncomplete,
 			referenceAmount: transactions.some((tx) => tx.isRelative)
-				? Math.round(Number(referenceAmount) * 100)
+				? parseCents(referenceAmount)
 				: undefined,
 			accrualStart: accrualStart!,
 			accrualEnd: endDate!,
@@ -526,7 +536,7 @@
 				.map((r) => ({ uri: r.uri.trim(), ocr: r.ocr })),
 			categories: expenseCategories.map((cat) => ({
 				categoryId: cat.categoryId,
-				weight: cat.weight ? Number(cat.weight) : 1
+				weight: cat.weight ? parseDecimal(cat.weight) : 1
 			})),
 			transactions: transactions.map((tx) => ({
 				// Cleared by hand rather than never filled: the day the expense books on still
@@ -534,15 +544,15 @@
 				date: tx.date || bookedOn || accrualStart!,
 				bookingDate: tx.bookingDate,
 				accountId: tx.accountId,
-				amount: !tx.isRelative ? Math.round(Number(tx.amount) * 100) : undefined,
-				fraction: tx.isRelative ? Number(tx.percentage) / 100 : undefined,
+				amount: !tx.isRelative ? parseCents(tx.amount) : undefined,
+				fraction: tx.isRelative ? parseDecimal(tx.percentage) / 100 : undefined,
 				statement: tx.statement,
 				comments: ''
 			})),
 			positions: positions.map((pos) => ({
 				title: pos.title,
-				amount: pos.totalAmount ? Math.round(Number(pos.totalAmount) * 100) : undefined,
-				quantity: pos.quantity ? Number(pos.quantity) : undefined,
+				amount: pos.totalAmount ? parseCents(pos.totalAmount) : undefined,
+				quantity: pos.quantity ? parseDecimal(pos.quantity) : undefined,
 				unit: pos.unit || undefined,
 				comments: pos.comments
 			}))
@@ -806,8 +816,7 @@
 								size="sm"
 								placeholder="0"
 								bind:value={referenceAmount}
-								step="0.01"
-								class="no-spinner w-28 pr-6"
+								class="w-28 pr-6"
 							/>
 							<span
 								class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-gray-500"
@@ -836,6 +845,7 @@
 					</thead>
 					<tbody class="divide-y">
 						{#each transactions as tx, i (i)}
+							{@const share = tx.isRelative ? shareInCents(tx) : undefined}
 							<tr>
 								<td class="px-2">
 									<!-- No calendar button in here: it is positioned over the right of the input
@@ -879,16 +889,9 @@
 										)}"
 									>
 										{#if tx.isRelative}
-											<Input
-												placeholder=""
-												bind:value={tx.percentage}
-												class="no-spinner pr-8"
-												min="0"
-												max="100"
-												step="0.01"
-											/>
+											<Input placeholder="" bind:value={tx.percentage} class="pr-8" />
 										{:else}
-											<Input placeholder="" bind:value={tx.amount} class="no-spinner pr-8" />
+											<Input placeholder="" bind:value={tx.amount} class="pr-8" />
 										{/if}
 										<button
 											type="button"
@@ -901,8 +904,7 @@
 											{tx.isRelative ? '%' : '€'}
 										</button>
 									</div>
-									{#if tx.isRelative && referenceAmount && tx.percentage && Number(referenceAmount)}
-										{@const share = Math.round(Number(tx.percentage) * Number(referenceAmount))}
+									{#if share !== undefined}
 										<div class="mt-1 text-xs {shareColor(tx.accountId, share)}">
 											= {signedEuro(share)}
 										</div>
@@ -967,16 +969,7 @@
 								</td>
 								<td class="px-2">
 									<div class={ring(categoryErrors[i]?.weight)}>
-										<!-- step: the default of 1 would reject a share like 0.5 before the
-										     validation ever sees it -->
-										<Input
-											type="number"
-											min="0"
-											step="any"
-											class="no-spinner w-full"
-											bind:value={cat.weight}
-											placeholder="Gewicht"
-										/>
+										<Input class="w-full" bind:value={cat.weight} placeholder="Gewicht" />
 									</div>
 								</td>
 								<td class="px-2">
@@ -1001,7 +994,7 @@
 					<EditOutline class="mr-2 h-4 w-4" />
 					Positionen · {positions.length === 0
 						? 'keine'
-						: `${positions.length}${positionsTotal ? ` (${positionsTotal.toFixed(2)} €)` : ''}`}
+						: `${positions.length}${positionsTotal ? ` (${euro(positionsTotal)})` : ''}`}
 				</Button>
 				<Button color="alternative" size="sm" onclick={() => (showReceipts = true)}>
 					<EditOutline class="mr-2 h-4 w-4" />
@@ -1061,12 +1054,7 @@
 							</td>
 							<td class="px-2">
 								<div class="relative {ring(positionErrors[i]?.totalAmount)}">
-									<Input
-										placeholder=""
-										bind:value={pos.totalAmount}
-										class="no-spinner w-full pr-6"
-										step="0.01"
-									/>
+									<Input placeholder="" bind:value={pos.totalAmount} class="w-full pr-6" />
 									<span
 										class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-gray-500"
 									>
@@ -1076,12 +1064,7 @@
 							</td>
 							<td class="px-2">
 								<div class={ring(positionErrors[i]?.quantity)}>
-									<Input
-										placeholder=""
-										bind:value={pos.quantity}
-										class="no-spinner w-full"
-										step="0.01"
-									/>
+									<Input placeholder="" bind:value={pos.quantity} class="w-full" />
 								</div>
 							</td>
 							<td class="px-2">
@@ -1144,15 +1127,3 @@
 		</div>
 	{/snippet}
 </Modal>
-
-<style>
-	:global(.no-spinner::-webkit-outer-spin-button),
-	:global(.no-spinner::-webkit-inner-spin-button) {
-		-webkit-appearance: none;
-		margin: 0;
-	}
-	:global(.no-spinner) {
-		-moz-appearance: textfield;
-		appearance: textfield;
-	}
-</style>
