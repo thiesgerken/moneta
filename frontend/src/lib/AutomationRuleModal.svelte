@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { Modal, Label, Input, Button, Select, Helper } from 'flowbite-svelte';
+	import { Modal, Label, Input, Button, Helper } from 'flowbite-svelte';
 	import { EditOutline, PlusOutline } from 'flowbite-svelte-icons';
 
 	import { graphql } from '$houdini';
 	import type { AutomationRuleInput } from '$houdini/graphql/inputs';
+	import ColorSelect from './ColorSelect.svelte';
 	import TemplatePicker from './TemplatePicker.svelte';
 	import RegexInput from './RegexInput.svelte';
 	import { describeAccrual, formatAccrualPeriod } from './expense_utils';
@@ -13,7 +14,7 @@
 	interface Props {
 		open?: boolean;
 		onsubmit?: () => Promise<void>;
-		accounts: { readonly id: string; readonly name: string }[];
+		accounts: { readonly id: string; readonly name: string; readonly color: string | null }[];
 		rule?: {
 			readonly id: string;
 			readonly title: string;
@@ -171,16 +172,17 @@
 			/>
 		</div>
 
-		<Label class="space-y-2">
-			<span>Konto</span>
-			<Select
+		<div class="space-y-2">
+			<Label for="filter-account">Konto</Label>
+			<ColorSelect
+				id="filter-account"
 				bind:value={filterAccountId}
-				items={[
+				options={[
 					{ value: '', name: 'Beliebig' },
-					...accounts.map((a) => ({ value: a.id, name: a.name }))
+					...accounts.map((a) => ({ value: a.id, name: a.name, color: a.color }))
 				]}
 			/>
-		</Label>
+		</div>
 
 		<Label class="space-y-2">
 			<span>Betrag (exakt)</span>

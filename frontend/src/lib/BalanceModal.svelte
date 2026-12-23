@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { Modal, Label, Input, Textarea, Button, Select } from 'flowbite-svelte';
+	import { Modal, Label, Input, Textarea, Button } from 'flowbite-svelte';
 
 	import { graphql } from '$houdini';
 	import type { BalanceInput } from '$houdini/graphql/inputs';
 	import { formatAccount } from './expense_utils';
+	import ColorSelect from './ColorSelect.svelte';
 	import DateField from './DateField.svelte';
 	import { EditOutline, PlusOutline } from 'flowbite-svelte-icons';
 
@@ -145,8 +146,9 @@
 			</div>
 			<div class="sm:col-span-2">
 				<Label for="account" class="mb-2">Konto</Label>
-				<Select
-					items={accounts.map((a) => ({
+				<ColorSelect
+					id="account"
+					options={accounts.map((a) => ({
 						value: a.id,
 						name: formatAccount(
 							{
@@ -154,12 +156,12 @@
 								owner: { name: a.owner.name, firstName: a.owner.firstName }
 							},
 							user_name
-						)
+						),
+						color: a.color
 					}))}
 					bind:value={accountId}
-					selectClass={accountError ? 'text-red-700 border-red-700 bg-red-100' : undefined}
+					error={accountError}
 					placeholder="Konto"
-					required
 				/>
 			</div>
 

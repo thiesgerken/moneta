@@ -119,6 +119,7 @@
 				list(limit: 1000) {
 					id
 					name
+					color
 				}
 			}
 		}

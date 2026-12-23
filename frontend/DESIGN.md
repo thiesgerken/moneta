@@ -265,6 +265,9 @@ Code, comments and commit messages are English. Only what a reader sees is Germa
 - **A table of form controls carries `data-form`**, which drops the row padding (the inputs
   bring their own height) and the hover shading. Everything else about it — the grid, the
   header, the widths — is the same as a table you read.
+- **An account or a category is picked with `ColorSelect`**, never a native select: it shows the
+  colour and is searched by typing into it. A filter's checkbox list (`OptionFilter`) gets a
+  search field once it is longer than a glance.
 - The unit is the switch where a value can be one of two: the €/% button inside the amount field
   replaced a `Relativ` checkbox column that cost more width than the number it qualified.
 - **What is empty on most records goes in a modal of its own**, reached from a line that says
@@ -278,7 +281,7 @@ Code, comments and commit messages are English. Only what a reader sees is Germa
   then jumped down under the reader's pointer. On the phone the filters fold away behind a
   button, so the question does not arise.
 - **Neu is the only orange button on a page; every other action is one neutral group.**
-  Bestätigen, Duplizieren, Bearbeiten, Löschen, Einsortieren and Zusammenführen — in the toolbar
+  Bestätigen, Bearbeiten, Duplizieren, Löschen, Einsortieren and Zusammenführen — in the toolbar
   and at the top of the open row — share `actionGroup` / `actionButton` from `table_styles.ts`: a solid `gray-100` surface
   with `gray-900` text (`gray-700` / `gray-100` in dark, a step off the card), divided by hairlines.
   Löschen is the one with a colour, and only in its text and icon (`dangerText`): it is the one that
