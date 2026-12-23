@@ -280,6 +280,17 @@
 	/// is still theirs, so it is left to be corrected.
 	const referenceIsFree = $derived(!referenceAmount?.trim() || parseCents(referenceAmount) === 0);
 
+	/// What the fixed amounts add up to, as an aid for entering the reference amount. Nothing while
+	/// one of them cannot be read: the sum of the others would look like the whole.
+	const fixedAmountsTotal = $derived.by(() => {
+		const amounts = transactions
+			.filter((tx) => !tx.isRelative && tx.amount.trim())
+			.map((tx) => parseCents(tx.amount));
+		if (amounts.length === 0 || amounts.some(isNaN)) return undefined;
+
+		return amounts.reduce((sum, amount) => sum + amount, 0);
+	});
+
 	/// The two things that happen to an expense often enough to be worth a button: half of it is
 	/// somebody else's, or the money only moved to another account of yours.
 	///
@@ -816,6 +827,27 @@
 						() => addShare('-100', '')
 					)}
 				</div>
+				{#if transactions.some((tx) => tx.isRelative) && transactions.some((tx) => !tx.isRelative)}
+					<!-- Beside the Referenzbetrag where there is room for any sum, and otherwise on a line
+					     of its own: whether the row wraps must not depend on how long the sum is. Invisible
+					     rather than gone without one, since every amount passes through "48," while it is
+					     typed. -->
+					<div
+						class="order-last flex w-full md:justify-end xl:order-none xl:ml-auto xl:w-auto {fixedAmountsTotal ===
+						undefined
+							? 'invisible'
+							: ''}"
+					>
+						<Button
+							color="alternative"
+							size="xs"
+							title="Als Referenzbetrag übernehmen"
+							onclick={() => (referenceAmount = formatCents(fixedAmountsTotal!))}
+						>
+							Summe Festbeträge: {signedEuro(fixedAmountsTotal ?? 0)}
+						</Button>
+					</div>
+				{/if}
 				<!-- Only a relative transaction has anything to be relative to, which is also the
 				     only reason this field exists -- so it lives with them rather than in the form
 				     above, where it appeared and disappeared and moved every field after it. -->
