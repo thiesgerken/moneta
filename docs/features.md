@@ -89,7 +89,7 @@ Creating and editing happen in a modal too. A transaction takes either an amount
 of the expense's reference amount, which is how a shared purchase is entered without doing the
 division by hand.
 
-**An open row is the selection.** *Duplizieren* and *Bearbeiten* want exactly one; *Bestätigen*,
+**An open row is the selection.** *Bearbeiten* and *Duplizieren* want exactly one; *Bestätigen*,
 *Löschen*, *Einsortieren* and *Zusammenführen* act on all of them, and the last three confirm
 against a list of what they are about to touch, named rather than counted. Six statement lines
 filed by the wrong rule are six rows to open and one press.
