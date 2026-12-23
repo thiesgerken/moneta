@@ -14,6 +14,8 @@ modal wrote `05.08.2026`.
 
 	interface Props {
 		value: Date | undefined;
+		/// for a `<Label for>`
+		id?: string;
 		placeholder?: string;
 		inputClass?: string;
 		/// `hidden` where the column is too narrow for the calendar icon to sit beside the year
@@ -24,6 +26,7 @@ modal wrote `05.08.2026`.
 
 	let {
 		value = $bindable(),
+		id,
 		placeholder = 'Datum',
 		inputClass = '',
 		btnClass,
@@ -45,6 +48,7 @@ modal wrote `05.08.2026`.
 		{placeholder}
 		{inputClass}
 		{btnClass}
+		inputProps={{ id }}
 		locale="de-DE"
 		firstDayOfWeek={1}
 		dateFormat={DATE_FORMAT}

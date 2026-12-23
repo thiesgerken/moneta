@@ -220,3 +220,25 @@ table[data-form] tbody td {
 table[data-form] tbody tr:hover {
 	background-color: transparent;
 }
+
+/* Below md a form with five fields to a row has columns narrower than what is typed into them: an
+   amount showed its first digit. `blocks` lays each row out as a block instead, and what goes where
+   in it is said by `max-md:` classes on the cells. The third column is the remove button's. */
+@media (width < 48rem) {
+	table[data-form='blocks'],
+	table[data-form='blocks'] tbody {
+		display: block;
+	}
+
+	table[data-form='blocks'] thead {
+		display: none;
+	}
+
+	table[data-form='blocks'] tbody tr {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+		/* Tab goes through the fields as they are seen, where the browser knows this. Elsewhere it
+		   follows the markup, which is the order of the columns. */
+		reading-flow: grid-order;
+	}
+}
