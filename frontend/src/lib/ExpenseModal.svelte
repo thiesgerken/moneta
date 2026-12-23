@@ -276,6 +276,10 @@
 		return amountColor(value);
 	}
 
+	/// Whether the reference amount may be filled in for the reader. An entry that cannot be read
+	/// is still theirs, so it is left to be corrected.
+	const referenceIsFree = $derived(!referenceAmount?.trim() || parseCents(referenceAmount) === 0);
+
 	/// The two things that happen to an expense often enough to be worth a button: half of it is
 	/// somebody else's, or the money only moved to another account of yours.
 	///
@@ -285,7 +289,7 @@
 	/// percentage. A negative share of a negative amount comes out positive, which is what makes
 	/// this the money coming back.
 	function addShare(percentage: string, accountId: string) {
-		if (!parseCents(referenceAmount)) {
+		if (referenceIsFree) {
 			const fixed = transactions.filter((t) => !t.isRelative && parseCents(t.amount));
 			if (fixed.length === 1) {
 				referenceAmount = fixed[0].amount;
@@ -317,8 +321,15 @@
 	/// Switching a transaction between a fixed amount and a share of the reference amount keeps
 	/// what it is worth. Without this the number stayed where it was and silently meant something
 	/// else: -16.49 € became -16.49 % of the reference amount, which is nobody's intention.
+	///
+	/// What cannot be converted leaves the other field empty, and what cannot be read is not
+	/// switched at all. Either way an older value of the other unit must not take its place: that
+	/// would look valid and be saved.
 	function toggleRelative(i: number) {
 		const tx = transactions[i];
+		const isBlank = !(tx.isRelative ? tx.percentage : tx.amount).trim();
+		const entered = tx.isRelative ? parseDecimal(tx.percentage) : parseCents(tx.amount);
+		if (!isBlank && isNaN(entered)) return;
 
 		if (!tx.isRelative) {
 			// A split is entered by taking the one transaction that is already there and adding a
@@ -330,7 +341,7 @@
 			// booking. It is what makes the reference amount worth having: left as a fixed
 			// -179, it would sit there unchanged while every share beside it moved, and the
 			// expense would stop adding up the moment the reference was corrected.
-			if (!parseCents(referenceAmount)) {
+			if (referenceIsFree) {
 				const fixed = transactions.filter(
 					(t, j) => j !== i && !t.isRelative && parseCents(t.amount)
 				);
@@ -344,18 +355,19 @@
 			// Failing that, this transaction's own amount is the only figure in the dialog that
 			// the share could be a share of, and switching the one transaction there is to % is
 			// how a split starts as often as not. It comes out at 100%, which is what it is.
-			const amount = parseCents(tx.amount);
-			if (!parseCents(referenceAmount) && amount) {
+			if (referenceIsFree && entered) {
 				referenceAmount = tx.amount;
 			}
 
 			const reference = parseCents(referenceAmount);
-			if (reference && amount) {
-				tx.percentage = formatDecimal(Math.round((amount / reference) * 10000) / 100);
+			if (!isBlank) {
+				tx.percentage = reference
+					? formatDecimal(Math.round((entered / reference) * 10000) / 100)
+					: '';
 			}
-		} else {
+		} else if (!isBlank) {
 			const share = shareInCents(tx);
-			if (share !== undefined) tx.amount = formatCents(share);
+			tx.amount = share === undefined ? '' : formatCents(share);
 		}
 
 		tx.isRelative = !tx.isRelative;
