@@ -1,3 +1,5 @@
+import { parseCents } from './decimals';
+
 /// How an automation rule will date what it generates, in words.
 ///
 /// None of it is configured on the rule — it is read off the template's own period against the
@@ -7,9 +9,8 @@
 /// Zero is a real answer and not a missing one: an automation template keeps a blank booking,
 /// and `impose` overwrites its reference amount from the delivery. A falsiness check refuses
 /// exactly those templates, so this asks what was typed rather than what it is worth.
-export function referenceAmountMissing(entered: string | undefined | null): boolean {
-	const text = entered?.trim() ?? '';
-	return text === '' || isNaN(Number(text));
+export function referenceAmountMissing(entered: string | undefined): boolean {
+	return isNaN(parseCents(entered));
 }
 
 export function describeAccrual(a: {

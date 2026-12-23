@@ -5,6 +5,7 @@
 	import type { BalanceInput } from '$houdini/graphql/inputs';
 	import { formatAccount } from './expense_utils';
 	import ColorSelect from './ColorSelect.svelte';
+	import { formatCents, parseCents } from './decimals';
 	import DateField from './DateField.svelte';
 	import { EditOutline, PlusOutline } from 'flowbite-svelte-icons';
 
@@ -47,11 +48,7 @@
 
 	let comments = $derived(balance?.comments || '');
 	let amount: string | undefined = $derived(
-		balance?.amount
-			? (balance.amount / 100).toFixed(2)
-			: prefill
-				? (prefill.amount / 100).toFixed(2)
-				: undefined
+		balance ? formatCents(balance.amount) : prefill ? formatCents(prefill.amount) : undefined
 	);
 	let date: Date | undefined = $derived(
 		balance?.date ? new Date(balance.date) : prefill ? new Date(prefill.date) : undefined
@@ -59,7 +56,7 @@
 	let accountId = $derived(balance?.account.id.toString() || prefill?.accountId || '');
 
 	const commentsError = $derived(false);
-	const amountError = $derived(!amount || isNaN(Number(amount)));
+	const amountError = $derived(isNaN(parseCents(amount)));
 	const dateError = $derived(!date);
 	const accountError = $derived(!accountId);
 
@@ -90,7 +87,7 @@
 
 		const input: BalanceInput = {
 			comments,
-			amount: Math.round(Number(amount) * 100),
+			amount: parseCents(amount),
 			date: date!,
 			accountId
 		};
@@ -127,8 +124,7 @@
 						id="amount"
 						placeholder="0"
 						bind:value={amount}
-						step="0.01"
-						class="no-spinner pr-6"
+						class="pr-6"
 						color={amountError ? 'red' : undefined}
 						required
 					/>
@@ -179,15 +175,3 @@
 		</div>
 	</form>
 </Modal>
-
-<style>
-	:global(.no-spinner::-webkit-outer-spin-button),
-	:global(.no-spinner::-webkit-inner-spin-button) {
-		-webkit-appearance: none;
-		margin: 0;
-	}
-	:global(.no-spinner) {
-		-moz-appearance: textfield;
-		appearance: textfield;
-	}
-</style>

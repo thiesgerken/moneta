@@ -8,6 +8,7 @@
 	import { graphql } from '$houdini';
 	import { resolve } from '$app/paths';
 	import { shortDate } from './analysis/dates';
+	import { euro } from './money';
 	import QueryError from '#lib/QueryError.svelte';
 
 	interface Props {
@@ -27,8 +28,7 @@
 	// An automation template's booking is a placeholder, so its amount is 0,00 EUR and saying so
 	// is noise. A periodic one has no delivery to take an amount from and the template is the
 	// only place the price lives, which is exactly what you are picking between.
-	const amount = (c: Candidate) =>
-		c.effectiveAmount ? ` · ${(c.effectiveAmount / 100).toFixed(2)}€` : '';
+	const amount = (c: Candidate) => (c.effectiveAmount ? ` · ${euro(c.effectiveAmount)}` : '');
 
 	const label = (c: Candidate) =>
 		`${c.title}${c.store ? ' · ' + c.store : ''} · ${shortDate(c.accrualStart)}${amount(c)}`;
