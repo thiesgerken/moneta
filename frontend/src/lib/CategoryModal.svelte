@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { Modal, Label, Input, Textarea, Button, Select } from 'flowbite-svelte';
+	import { Modal, Label, Input, Textarea, Button } from 'flowbite-svelte';
 	import ColorPicker from 'svelte-awesome-color-picker';
 
 	import { graphql } from '$houdini';
 	import type { CategoryInput } from '$houdini/graphql/inputs';
+	import ColorSelect from './ColorSelect.svelte';
 	import { EditOutline, PlusOutline } from 'flowbite-svelte-icons';
 
 	interface Props {
@@ -39,13 +40,12 @@
 	const nameError = $derived(!name.trim());
 	const descriptionError = $derived(false);
 	const colorError = $derived(false);
-	const parentError = $derived(false);
 	const monthlyLimitError = $derived(
 		monthlyLimit !== undefined && (isNaN(Number(monthlyLimit)) || Number(monthlyLimit) < 0)
 	);
 
 	const formHasErrors = $derived(
-		!!(nameError || descriptionError || colorError || parentError || monthlyLimitError)
+		!!(nameError || descriptionError || colorError || monthlyLimitError)
 	);
 
 	const UpdateCategory = graphql(`
@@ -149,17 +149,17 @@
 			</div>
 			<div class="sm:col-span-2">
 				<Label for="parent" class="mb-2">Übergeordnete Kategorie</Label>
-				<Select
-					items={[
+				<ColorSelect
+					id="parent"
+					options={[
 						{ value: '', name: 'Keine' },
 						...availableParents.map((c) => ({
 							value: c.id,
-							name: c.name
+							name: c.name,
+							color: c.color
 						}))
 					]}
 					bind:value={parentId}
-					selectClass={parentError ? 'text-red-700 border-red-700 bg-red-100' : undefined}
-					placeholder=""
 				/>
 			</div>
 

@@ -993,8 +993,8 @@
 		{#if expense.isUnchecked}
 			{@render confirmAction(expense, '')}
 		{/if}
-		{@render duplicateAction(expense)}
 		{@render editAction(expense, '')}
+		{@render duplicateAction(expense)}
 		{@render deleteAction(expense, '')}
 		{@render resortAction(expense)}
 	</ButtonGroup>
@@ -1549,22 +1549,22 @@
 							color="light"
 							class="{toolbarControl} {actionButton}"
 							disabled={!selectedExpenseId}
-							onclick={() => openEditModal(selectedExpenseId!, true)}
+							onclick={() => openEditModal(selectedExpenseId!)}
 						>
-							<FileCopyAltOutline class="mr-2 h-3.5 w-3.5" />Duplizieren
+							<EditOutline class="mr-2 h-3.5 w-3.5" />Bearbeiten
 						</ActionButton>
 						<ActionButton
 							color="light"
 							class="{toolbarControl} {actionButton}"
 							disabled={!selectedExpenseId}
-							onclick={() => openEditModal(selectedExpenseId!)}
+							onclick={() => openEditModal(selectedExpenseId!, true)}
 						>
-							<EditOutline class="mr-2 h-3.5 w-3.5" />Bearbeiten
+							<FileCopyAltOutline class="mr-2 h-3.5 w-3.5" />Duplizieren
 						</ActionButton>
 						<!-- The three below act on every open row rather than on one. Both read the
 						     same way for a single expense, and neither is a decision that has to be
 						     taken one at a time -- a statement upload that filed six lines wrong is
-						     six rows to open and one press. Duplizieren and Bearbeiten stay at
+						     six rows to open and one press. Bearbeiten and Duplizieren stay at
 						     exactly one: there is no such thing as editing six expenses at once. -->
 						<ActionButton
 							color="light"

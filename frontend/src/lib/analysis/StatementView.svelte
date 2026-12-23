@@ -3,7 +3,6 @@
 		Card,
 		Input,
 		Label,
-		Select,
 		Button,
 		Table,
 		TableBody,
@@ -18,7 +17,9 @@
 	import { statementState } from './state.svelte';
 	import { ANALYSIS_CARD } from './cards';
 	import { shortDate } from './dates';
+	import ColorSelect from '#lib/ColorSelect.svelte';
 	import QueryError from '#lib/QueryError.svelte';
+	import { formatAccount } from '#lib/expense_utils.ts';
 	import { balanceColor, euro, restingAmountColor, signedEuro } from '#lib/money.ts';
 
 	const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -30,6 +31,15 @@
 					id
 					name
 					color
+					owner {
+						name
+						firstName
+					}
+				}
+			}
+			users {
+				me {
+					name
 				}
 			}
 		}
@@ -124,14 +134,19 @@
 <div class="space-y-4">
 	<QueryError errors={$accountStore.errors} message="Die Konten konnten nicht geladen werden." />
 	<div class="flex flex-wrap items-end gap-4">
-		<Label class="space-y-2">
-			<span>Konto</span>
-			<Select
+		<div class="w-64 space-y-2">
+			<Label for="statement-account">Konto</Label>
+			<ColorSelect
+				id="statement-account"
 				bind:value={statementState.accountId}
-				items={accounts.map((a) => ({ value: a.id, name: a.name }))}
-				class="w-64"
+				options={accounts.map((a) => ({
+					value: a.id,
+					name: formatAccount(a, $accountStore.data?.users.me?.name),
+					color: a.color
+				}))}
+				placeholder="Konto"
 			/>
-		</Label>
+		</div>
 		<Label class="space-y-2">
 			<span>Von</span>
 			<Input type="date" bind:value={statementState.from} class="w-44" />

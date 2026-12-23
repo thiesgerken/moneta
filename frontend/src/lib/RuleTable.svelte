@@ -52,7 +52,7 @@
 		attentionChip
 	} from './table_styles';
 	import { shortDate } from './analysis/dates';
-	import { describeAccrual, formatAccrualPeriod } from './expense_utils';
+	import { describeAccrual, formatAccount, formatAccrualPeriod } from './expense_utils';
 	import { amountColor, euro } from './money';
 
 	let searchTerm = $state('');
@@ -119,6 +119,16 @@
 				list(limit: 1000) {
 					id
 					name
+					color
+					owner {
+						name
+						firstName
+					}
+				}
+			}
+			users {
+				me {
+					name
 				}
 			}
 		}
@@ -128,7 +138,12 @@
 
 	const automation = $derived($store.data?.automationRules.list ?? []);
 	const periodic = $derived($store.data?.periodicRules.list ?? []);
-	const accounts = $derived($store.data?.accounts.list ?? []);
+	const accounts = $derived(
+		($store.data?.accounts.list ?? []).map((account) => ({
+			...account,
+			name: formatAccount(account, $store.data?.users.me?.name)
+		}))
+	);
 	const accountNames = $derived(new Map(accounts.map((a) => [a.id, a.name])));
 
 	const PERIOD_NAMES: Record<string, string> = {
