@@ -476,7 +476,10 @@
 			} = {};
 			if (!tx.accountId) errors.accountId = true;
 			if (tx.isRelative) {
-				if (isNaN(parseDecimal(tx.percentage))) errors.percentage = true;
+				// The database refuses a share of nothing. A fixed amount of zero is fine: it is the
+				// blank booking a template keeps.
+				const percentage = parseDecimal(tx.percentage);
+				if (isNaN(percentage) || percentage === 0) errors.percentage = true;
 			} else {
 				if (isNaN(parseCents(tx.amount))) errors.amount = true;
 			}
