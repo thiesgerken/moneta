@@ -435,6 +435,13 @@
 					color
 					closed
 					usageCount
+					ownershipFraction
+					synchronization {
+						invert
+						account {
+							id
+						}
+					}
 				}
 			}
 			categories {
@@ -1467,7 +1474,9 @@
 		owner: { name: a.owner.name, firstName: a.owner.firstName },
 		color: a.color,
 		closed: a.closed,
-		usageCount: a.usageCount
+		usageCount: a.usageCount,
+		ownershipFraction: a.ownershipFraction,
+		synchronization: a.synchronization
 	})) || []}
 	categories={$basicStore.data?.categories.list.map((c) => ({
 		id: c.id.toString(),
@@ -1489,7 +1498,9 @@
 		owner: { name: a.owner.name, firstName: a.owner.firstName },
 		color: a.color,
 		closed: a.closed,
-		usageCount: a.usageCount
+		usageCount: a.usageCount,
+		ownershipFraction: a.ownershipFraction,
+		synchronization: a.synchronization
 	})) || []}
 	categories={$basicStore.data?.categories.list.map((c) => ({
 		id: c.id.toString(),

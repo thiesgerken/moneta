@@ -88,7 +88,8 @@ to an agent working on the books. The analysis pages show an expense in `Expense
 Creating and editing happen in a modal too. A transaction takes either an amount or a fraction
 of the expense's reference amount, which is how a shared purchase is entered without doing the
 division by hand. Beside the reference amount stands the sum of the fixed amounts, and a click
-takes it over.
+takes it over. The footer says what the expense comes to for the reader as it stands in the form,
+with the sign and colour the list will give it, and a dash while a transaction is incomplete.
 
 **An open row is the selection.** *Bearbeiten* and *Duplizieren* want exactly one; *Bestätigen*,
 *Löschen*, *Einsortieren* and *Zusammenführen* act on all of them, and the last three confirm
