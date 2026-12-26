@@ -82,11 +82,17 @@ existing data uses a restored database in a separate throwaway container, as des
 ## The cluster runs the real thing, and its database is reachable
 
 `moneta.gerken.haus` is a live deployment in k3s, namespace `apps-moneta`, context
-`gerken-haus`. A merge to `main` deploys to it. Its postgres answers:
+`gerken-haus`. A merge to `main` deploys to it. Its postgres is a CloudNativePG cluster,
+`moneta-db`, and answers:
 
 ```sh
-kubectl -n apps-moneta exec deploy/postgres -- psql -U moneta -d moneta -c 'select ...'
+kubectl -n apps-moneta exec svc/moneta-db-rw -c postgres -- \
+    env PGOPTIONS='-c default_transaction_read_only=on' psql -d moneta -c 'select ...'
 ```
+
+The service rather than a pod name, because it follows the primary across a failover. This
+connects as the `postgres` superuser, so keep the read-only option: it is what turns a slip into
+an error instead of a write.
 
 **That is the same personal financial data as `volumes/postgres`, and there is no other copy.**
 Reading it is fine and is often the fastest way to settle a question about real behaviour — do

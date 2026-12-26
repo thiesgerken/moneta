@@ -260,6 +260,11 @@ balance override the total carried into it rather than be absorbed by it.
 a purchase in two is an accounting detail, not two bank movements. Legs on different dates stay
 separate rows, which is how a bank shows an instalment.
 
+**The order is total**: by instant, then kind, then id, since several expenses or recorded
+balances may share an instant. It is decided once, as `seq`, and both the accumulation and the
+output follow it. Otherwise a row would not add up against the one below it, and the first row
+would not carry the closing balance.
+
 Sorted ascending to accumulate, returned descending, because newest first is what you want to
 read. CSV export is part of the tab — that is how a range gets handed to anything outside
 moneta.

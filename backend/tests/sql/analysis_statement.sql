@@ -10,7 +10,9 @@ INSERT INTO accounts (id, user_id, name, description, kind, availability, risk, 
     ('00000000-0000-7000-8000-0000000000a1', '00000000-0000-7000-8000-000000000001', 'a1', '', 'debit', 'immediately', 'none', '2025-01-01Z', 1.0),
     -- a second account of the same user, to pin that the ledger is per account
     ('00000000-0000-7000-8000-0000000000a2', '00000000-0000-7000-8000-000000000001', 'a2', '', 'debit', 'immediately', 'none', '2025-01-01Z', 1.0),
-    ('00000000-0000-7000-8000-0000000000a3', '00000000-0000-7000-8000-000000000002', 'a3', '', 'debit', 'immediately', 'none', '2025-01-01Z', 1.0);
+    ('00000000-0000-7000-8000-0000000000a3', '00000000-0000-7000-8000-000000000002', 'a3', '', 'debit', 'immediately', 'none', '2025-01-01Z', 1.0),
+    -- all of its entries fall on one instant, several of each kind
+    ('00000000-0000-7000-8000-0000000000a4', '00000000-0000-7000-8000-000000000001', 'a4', '', 'debit', 'immediately', 'none', '2025-01-01Z', 1.0);
 
 INSERT INTO expenses (id, title, store, description, comments, reference_amount, accrual_start, accrual_end, is_template) VALUES
     -- before the range: reflected in the opening balance, not listed
@@ -31,7 +33,12 @@ INSERT INTO expenses (id, title, store, description, comments, reference_amount,
     ('00000000-0000-7000-8000-0000000000e9', 'after', 'W', '', '', NULL, '2025-07-10Z', '2025-07-10Z', false),
     -- lands on the exact instant of the recorded balance b3, which is the tie the ordering
     -- rule decides: a balance is stated before the expenses of its own instant
-    ('00000000-0000-7000-8000-0000000000ea', 'same instant', 'V', '', '', NULL, '2025-06-19Z', '2025-06-19Z', false);
+    ('00000000-0000-7000-8000-0000000000ea', 'same instant', 'V', '', '', NULL, '2025-06-19Z', '2025-06-19Z', false),
+    -- three expenses at one instant, inserted out of id order so that the order they are
+    -- listed in cannot come from the order they are stored in
+    ('00000000-0000-7000-8000-0000000000f2', 'tied 2', 'T', '', '', NULL, '2025-06-10Z', '2025-06-10Z', false),
+    ('00000000-0000-7000-8000-0000000000f3', 'tied 3', 'T', '', '', NULL, '2025-06-10Z', '2025-06-10Z', false),
+    ('00000000-0000-7000-8000-0000000000f1', 'tied 1', 'T', '', '', NULL, '2025-06-10Z', '2025-06-10Z', false);
 
 INSERT INTO expense_transactions (expense_id, account_id, idx, date, amount, fraction, comments, statement) VALUES
     ('00000000-0000-7000-8000-0000000000e1', '00000000-0000-7000-8000-0000000000a1', 0, '2025-05-20Z', -2500, NULL, '', ''),
@@ -45,7 +52,11 @@ INSERT INTO expense_transactions (expense_id, account_id, idx, date, amount, fra
     ('00000000-0000-7000-8000-0000000000e7', '00000000-0000-7000-8000-0000000000a3', 0, '2025-06-14Z', -8888, NULL, '', ''),
     ('00000000-0000-7000-8000-0000000000e8', '00000000-0000-7000-8000-0000000000a1', 0, '2025-06-15Z', -7777, NULL, '', ''),
     ('00000000-0000-7000-8000-0000000000e9', '00000000-0000-7000-8000-0000000000a1', 0, '2025-07-10Z', -6666, NULL, '', ''),
-    ('00000000-0000-7000-8000-0000000000ea', '00000000-0000-7000-8000-0000000000a1', 0, '2025-06-19Z', -2000, NULL, '', '');
+    ('00000000-0000-7000-8000-0000000000ea', '00000000-0000-7000-8000-0000000000a1', 0, '2025-06-19Z', -2000, NULL, '', ''),
+    -- no two subsets sum to the same amount, so every wrong order shows in some balance
+    ('00000000-0000-7000-8000-0000000000f2', '00000000-0000-7000-8000-0000000000a4', 0, '2025-06-10Z', -200, NULL, '', ''),
+    ('00000000-0000-7000-8000-0000000000f3', '00000000-0000-7000-8000-0000000000a4', 0, '2025-06-10Z', -400, NULL, '', ''),
+    ('00000000-0000-7000-8000-0000000000f1', '00000000-0000-7000-8000-0000000000a4', 0, '2025-06-10Z', -100, NULL, '', '');
 
 INSERT INTO balances (id, account_id, date, amount, comments) VALUES
     -- anchors the opening balance for the range starting 2025-06-01
@@ -54,7 +65,11 @@ INSERT INTO balances (id, account_id, date, amount, comments) VALUES
     -- says 345000, so 1000 went missing somewhere
     ('00000000-0000-7000-8000-0000000000b2', '00000000-0000-7000-8000-0000000000a1', '2025-06-15Z', 345000, ''),
     -- agrees exactly with what is carried into it, so drift is zero rather than absent
-    ('00000000-0000-7000-8000-0000000000b3', '00000000-0000-7000-8000-0000000000a1', '2025-06-19Z', 343000, '');
+    ('00000000-0000-7000-8000-0000000000b3', '00000000-0000-7000-8000-0000000000a1', '2025-06-19Z', 343000, ''),
+    ('00000000-0000-7000-8000-0000000000b4', '00000000-0000-7000-8000-0000000000a4', '2025-05-25Z', 10000, ''),
+    -- two recorded balances at one instant, which no constraint rules out
+    ('00000000-0000-7000-8000-0000000000b6', '00000000-0000-7000-8000-0000000000a4', '2025-06-10Z', 9250, ''),
+    ('00000000-0000-7000-8000-0000000000b5', '00000000-0000-7000-8000-0000000000a4', '2025-06-10Z', 9000, '');
 
 DO $$
 DECLARE
@@ -62,11 +77,20 @@ DECLARE
     failures int := 0;
     mine uuid := '00000000-0000-7000-8000-000000000001';
     a1 uuid := '00000000-0000-7000-8000-0000000000a1';
+    a4 uuid := '00000000-0000-7000-8000-0000000000a4';
     f timestamptz := '2025-06-01Z';
     t timestamptz := '2025-06-30Z';
 BEGIN
     FOR r IN
         WITH s AS (SELECT * FROM analysis_statement(mine, a1, f, t)),
+        -- `emitted` is the order the rows are handed over in, `balance_below` belongs to
+        -- the row listed under it
+        tied AS (
+            SELECT x.*,
+                   lead(x.balance) OVER (ORDER BY x.emitted) AS balance_below
+            FROM (SELECT row_number() OVER () AS emitted, o.*
+                  FROM analysis_statement(mine, a4, f, t) o) x
+        ),
         checks(label, actual, expected) AS (
             -- opening + 6 movements (e4's two legs merge, e5's two dates do not) + 2 balances
             SELECT 'row count', (SELECT count(*) FROM s), 9
@@ -142,6 +166,24 @@ BEGIN
             -- the store comes along for the ride, since the view shows it
             UNION ALL SELECT 'the store is carried',
                 (SELECT CASE WHEN store = 'Rewe' THEN 1 ELSE 0 END FROM s WHERE title = 'rewe'), 1
+
+            -- entries sharing an instant: whatever order they are listed in, it has to be the
+            -- one the balance was accumulated in, or the rows do not add up
+            UNION ALL SELECT 'tied entries are all listed', (SELECT count(*) FROM tied), 6
+            UNION ALL SELECT 'every expense adds up against the row below it',
+                (SELECT count(*) FROM tied
+                  WHERE kind = 'expense' AND balance IS DISTINCT FROM balance_below + amount), 0
+            UNION ALL SELECT 'every drift is measured against the row below it',
+                (SELECT count(*) FROM tied
+                  WHERE kind = 'balance' AND drift IS DISTINCT FROM balance - balance_below), 0
+            UNION ALL SELECT 'the first row carries the closing balance',
+                (SELECT balance FROM tied WHERE emitted = 1), 8550.0
+            -- and that order is by id, so it is the same on every request
+            UNION ALL SELECT 'tied expenses are listed latest id first',
+                (SELECT count(*) FROM tied
+                  WHERE (emitted, title) IN ((1, 'tied 3'), (2, 'tied 2'), (3, 'tied 1'))), 3
+            UNION ALL SELECT 'of tied balances the latest id wins',
+                (SELECT balance FROM tied WHERE title = 'tied 1'), 9150.0
         )
         SELECT * FROM checks WHERE actual IS DISTINCT FROM expected
     LOOP
