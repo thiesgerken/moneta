@@ -5,13 +5,15 @@ import {
 	byUsageThen,
 	categorySorter,
 	describeAccrual,
+	effectiveAmount,
 	statementLine,
 	formatAccount,
 	formatAccrualPeriod,
 	referenceAmountMissing,
 	transactionAccounts,
 	weightedCategories,
-	type SortableAccount
+	type SortableAccount,
+	type ValuedAccount
 } from './expense_utils';
 
 /// Nothing about a rule's Leistungszeitraum is configured, so this sentence is the only place
@@ -107,6 +109,99 @@ describe('formatAccount', () => {
 		expect(formatAccount(account('Girokonto', 'alice', 'Alice'), undefined)).toBe(
 			'Alice / Girokonto'
 		);
+	});
+});
+
+/// The cases of `expense_transactions_rendered`, which this has to agree with.
+describe('effectiveAmount', () => {
+	const account = (
+		id: string,
+		owner: string,
+		ownershipFraction = 1,
+		synchronization: ValuedAccount['synchronization'] = null
+	): ValuedAccount => ({ id, owner: { name: owner }, ownershipFraction, synchronization });
+	const syncedTo = (id: string, invert: boolean) => ({ invert, account: { id } });
+
+	const giro = account('giro', 'alice');
+	const cash = account('cash', 'alice');
+	const bobsGiro = account('bobs-giro', 'bob');
+
+	it('takes a fixed amount on an own account as it is', () => {
+		expect(effectiveAmount([{ accountId: 'giro', amount: -4999 }], NaN, [giro], 'alice')).toBe(
+			-4999
+		);
+	});
+
+	// the half cent stays: rounding it here would disagree with the list, which formats it itself
+	it('is left with the own part of a shared expense, unrounded', () => {
+		const debt = account('debt', 'alice', 1, syncedTo('bobs-debt', true));
+		const bobsDebt = account('bobs-debt', 'bob', 1, syncedTo('debt', true));
+		const shared = [
+			{ accountId: 'giro', fraction: 1 },
+			{ accountId: 'debt', fraction: -0.5 }
+		];
+		const accounts = [giro, debt, bobsDebt];
+
+		expect(effectiveAmount(shared, -4999, accounts, 'alice')).toBe(-2499.5);
+		expect(effectiveAmount(shared, -4999, accounts, 'bob')).toBe(-2499.5);
+	});
+
+	it('comes to nothing for a transfer between own accounts', () => {
+		const transfer = [
+			{ accountId: 'giro', fraction: 1 },
+			{ accountId: 'cash', fraction: -1 }
+		];
+		expect(effectiveAmount(transfer, -5000, [giro, cash], 'alice')).toBe(0);
+	});
+
+	it('counts only the owned part of an account', () => {
+		const joint = account('joint', 'alice', 0.25);
+		expect(effectiveAmount([{ accountId: 'joint', amount: -1000 }], NaN, [joint], 'alice')).toBe(
+			-250
+		);
+	});
+
+	it("leaves out somebody else's account that nothing of the reader's mirrors", () => {
+		const transactions = [
+			{ accountId: 'giro', amount: -1000 },
+			{ accountId: 'bobs-giro', amount: -700 }
+		];
+		expect(effectiveAmount(transactions, NaN, [giro, bobsGiro], 'alice')).toBe(-1000);
+	});
+
+	it.each([
+		{ invert: false, expected: -500 },
+		{ invert: true, expected: 500 }
+	])(
+		"values a mirrored account by the reader's side of it (invert: $invert)",
+		({ invert, expected }) => {
+			const mine = account('mine', 'alice', 0.5);
+			const theirs = account('theirs', 'bob', 0.8, syncedTo('mine', invert));
+			expect(
+				effectiveAmount([{ accountId: 'theirs', amount: -1000 }], NaN, [mine, theirs], 'alice')
+			).toBe(expected);
+		}
+	);
+
+	it("prefers the mirror even when the booked account is the reader's as well", () => {
+		const mirror = account('mirror', 'alice', 0.5);
+		const booked = account('booked', 'alice', 1, syncedTo('mirror', true));
+		expect(
+			effectiveAmount([{ accountId: 'booked', amount: -1000 }], NaN, [mirror, booked], 'alice')
+		).toBe(500);
+	});
+
+	// what an automation template keeps for the delivery to fill in
+	it('takes a blank booking of zero as an amount', () => {
+		expect(effectiveAmount([{ accountId: 'giro', amount: 0 }], NaN, [giro], 'alice')).toBe(0);
+	});
+
+	it('has no answer for an account it does not know', () => {
+		const transactions = [
+			{ accountId: 'giro', amount: -1000 },
+			{ accountId: 'unknown', amount: -700 }
+		];
+		expect(effectiveAmount(transactions, NaN, [giro], 'alice')).toBeUndefined();
 	});
 });
 

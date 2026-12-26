@@ -9,14 +9,16 @@
 		accountSorter,
 		byUsageThen,
 		categorySorter,
+		effectiveAmount,
 		formatAccount,
-		referenceAmountMissing
+		referenceAmountMissing,
+		type ValuedAccount
 	} from './expense_utils';
 	import DateField from './DateField.svelte';
 	import { today } from './analysis/dates';
 	import ColorSelect from './ColorSelect.svelte';
 	import { formatCents, formatDecimal, formatPercent, parseCents, parseDecimal } from './decimals';
-	import { amountColor, euro, signedEuro } from './money';
+	import { amountColor, euro, restingAmountColor, signedEuro } from './money';
 	import {
 		CircleMinusOutline,
 		ArrowsRepeatOutline,
@@ -37,14 +39,13 @@
 		/// fill the form from `expense` but create a second expense from it rather than updating it
 		duplicate?: boolean;
 		userName: string | undefined;
-		accounts: {
-			readonly id: string;
+		accounts: (ValuedAccount & {
 			readonly name: string;
 			readonly color: string | null;
 			readonly closed: Date | null;
 			readonly usageCount: number;
 			readonly owner: { readonly name: string; readonly firstName: string | null };
-		}[];
+		})[];
 		categories: {
 			readonly id: string;
 			readonly name: string;
@@ -475,7 +476,10 @@
 			} = {};
 			if (!tx.accountId) errors.accountId = true;
 			if (tx.isRelative) {
-				if (isNaN(parseDecimal(tx.percentage))) errors.percentage = true;
+				// The database refuses a share of nothing. A fixed amount of zero is fine: it is the
+				// blank booking a template keeps.
+				const percentage = parseDecimal(tx.percentage);
+				if (isNaN(percentage) || percentage === 0) errors.percentage = true;
 			} else {
 				if (isNaN(parseCents(tx.amount))) errors.amount = true;
 			}
@@ -486,6 +490,26 @@
 	const hasTransactionErrors = $derived(
 		transactionErrors.some((e) => e.accountId || e.amount || e.percentage)
 	);
+
+	/// A row's money the way it is stored: cents, or a fraction of the reference amount.
+	const storedAmount = (tx: TransactionRow) =>
+		tx.isRelative
+			? { fraction: parseDecimal(tx.percentage) / 100 }
+			: { amount: parseCents(tx.amount) };
+
+	/// What the list will show for this expense once it is saved. Nothing while a transaction is
+	/// unusable: the sum of the others would look like the whole.
+	const effective = $derived(
+		hasTransactionErrors || referenceAmountError
+			? undefined
+			: effectiveAmount(
+					transactions.map((tx) => ({ accountId: tx.accountId, ...storedAmount(tx) })),
+					parseCents(referenceAmount),
+					accounts,
+					user_name
+				)
+	);
+
 	const positionErrors = $derived.by(() => {
 		return positions.map((pos) => {
 			const errors: {
@@ -567,8 +591,7 @@
 				date: tx.date || bookedOn || accrualStart!,
 				bookingDate: tx.bookingDate,
 				accountId: tx.accountId,
-				amount: !tx.isRelative ? parseCents(tx.amount) : undefined,
-				fraction: tx.isRelative ? parseDecimal(tx.percentage) / 100 : undefined,
+				...storedAmount(tx),
 				statement: tx.statement,
 				comments: ''
 			})),
@@ -1089,7 +1112,18 @@
 		<!-- The submit button sits outside the form it submits, which is what `form=` is for. It
 		     was a full-width bar at the bottom of the scroll before, so on a long expense you
 		     scrolled past everything to save, and there was no way out but the X. -->
-		<div class="flex w-full justify-end gap-2">
+		<div class="flex w-full flex-wrap items-center justify-end gap-2">
+			<!-- a line of its own on a phone, where a long amount does not fit beside the buttons -->
+			<p class="mr-auto text-sm text-gray-600 max-sm:w-full dark:text-gray-400">
+				Für dich:
+				{#if effective === undefined}
+					–
+				{:else}
+					<span class="font-semibold tabular-nums {restingAmountColor(effective)}">
+						{signedEuro(effective)}
+					</span>
+				{/if}
+			</p>
 			<Button color="alternative" onclick={() => (open = false)}>Abbrechen</Button>
 			<ActionButton type="submit" form="expense-form" disabled={formHasErrors}>
 				{#if isEdit}

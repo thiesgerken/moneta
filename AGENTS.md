@@ -192,7 +192,9 @@ amounts.
 and `balances_rendered` derive the per-user view from the upstream tables, so there is nothing
 to keep in sync and no rerender step. If you change them, re-run `tests/sql/rendered_views.sql`:
 it mutation-tests the ownership-fraction and sync-inversion paths, and four of its cases
-passed against an earlier, wrong version of the views.
+passed against an earlier, wrong version of the views. `effectiveAmount` in
+`frontend/src/lib/expense_utils.ts` repeats the `effective_amount` formula for the expense that is
+still being edited, so a change to one has to go into the other.
 
 **Never hold a pool connection while awaiting a dataloader.** A loader batch takes a connection
 of its own, so a resolver that keeps one and asks for a second deadlocks the moment there are as

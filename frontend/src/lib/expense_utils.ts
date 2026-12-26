@@ -124,6 +124,60 @@ export function transactionAccounts(
 	return shares([...moved.values()].toSorted((a, b) => b.mine - a.mine || b.weight - a.weight));
 }
 
+/// What an account has to say about itself for a booking on it to be valued.
+export interface ValuedAccount {
+	readonly id: string;
+	readonly ownershipFraction: number;
+	readonly owner: { readonly name: string };
+	readonly synchronization: {
+		readonly invert: boolean;
+		readonly account: { readonly id: string };
+	} | null;
+}
+
+/// How much of a booking on this account the reader's wealth moves by, negative where a mirrored
+/// account turns the sign around.
+function readerShare(
+	account: ValuedAccount,
+	accounts: ValuedAccount[],
+	user_name: string | undefined
+): number {
+	const { synchronization } = account;
+	const mirror = accounts.find((a) => a.id === synchronization?.account.id);
+	if (synchronization && mirror && mirror.owner.name === user_name) {
+		return synchronization.invert ? -mirror.ownershipFraction : mirror.ownershipFraction;
+	}
+
+	return account.owner.name === user_name ? account.ownershipFraction : 0;
+}
+
+/// What an expense that is still being edited is worth to the reader, in cents.
+///
+/// The backend only values what is stored, so this repeats `effective_amount` of the SQL view
+/// `expense_transactions_rendered` and has to agree with it: the list shows the view's figure as
+/// soon as the form is saved. Unrounded for the same reason, since the view does not round either
+/// and half cents are common in a split.
+///
+/// Undefined when an account is not among `accounts`, which happens while they are loading: its
+/// booking cannot be valued, and leaving it out would look like the whole.
+export function effectiveAmount(
+	transactions: { accountId: string; amount?: number; fraction?: number }[],
+	referenceAmount: number,
+	accounts: ValuedAccount[],
+	user_name: string | undefined
+): number | undefined {
+	let total = 0;
+	for (const { accountId, amount, fraction } of transactions) {
+		const account = accounts.find((a) => a.id === accountId);
+		if (!account) return undefined;
+
+		const base = amount ?? fraction! * referenceAmount;
+		total += base * readerShare(account, accounts, user_name);
+	}
+
+	return total;
+}
+
 /// The categories an expense is filed under, the heaviest first, a repeated one added up.
 export function weightedCategories(
 	categories: { weight: number; category: { name: string; color: string | null } }[]

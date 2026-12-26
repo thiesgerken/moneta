@@ -79,6 +79,13 @@
 					color
 					closed
 					usageCount
+					ownershipFraction
+					synchronization {
+						invert
+						account {
+							id
+						}
+					}
 					# whose account it is: two people can both keep a "Bargeld"
 					owner {
 						name
@@ -566,7 +573,9 @@
 			owner: { name: a.owner.name, firstName: a.owner.firstName },
 			color: a.color,
 			closed: a.closed,
-			usageCount: a.usageCount
+			usageCount: a.usageCount,
+			ownershipFraction: a.ownershipFraction,
+			synchronization: a.synchronization
 		}))}
 		categories={(feed?.categories.list ?? []).map((c) => ({
 			id: c.id.toString(),
