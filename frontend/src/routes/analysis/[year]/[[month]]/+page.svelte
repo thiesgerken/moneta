@@ -17,6 +17,7 @@
 		ArrowUpRightFromSquareOutline,
 		ChevronDownOutline
 	} from 'flowbite-svelte-icons';
+	import type ApexCharts from 'apexcharts';
 	import type { ApexOptions } from 'apexcharts';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
